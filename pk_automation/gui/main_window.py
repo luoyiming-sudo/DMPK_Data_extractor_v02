@@ -18,6 +18,8 @@ from PyQt5.QtWidgets import (
 )
 
 from pk_automation.gui.base_module_widget import BaseModuleWidget
+from pk_automation.config_manager import ConfigManager
+from pk_automation.gui.widgets.config_dialog import ConfigDialog
 from pk_automation.release_metadata import (
     ABOUT_DIALOG_TEXT,
     CONTACT_EMAIL,
@@ -28,10 +30,11 @@ from pk_automation.gui.modules.concentration_extraction import ConcentrationExtr
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, config: Dict[str, Any]) -> None:
+    def __init__(self, config_manager: ConfigManager) -> None:
         super().__init__()
-        self._config = config
-        self.setWindowTitle(f"{config.get('tool_name')} v{config.get('version')}")
+        self._config_manager = config_manager
+        self._config = self._config_manager.get_config()
+        self.setWindowTitle(f"{self._config.get('tool_name')} v{self._config.get('version')}")
         self.resize(860, 720)
 
         file_menu = self.menuBar().addMenu("文件")
@@ -56,6 +59,12 @@ class MainWindow(QMainWindow):
         about_act.setStatusTip("查看本工具说明与版本信息")
         about_act.triggered.connect(self._show_about)
         help_menu.addAction(about_act)
+
+        cfg_menu = self.menuBar().addMenu("配置")
+        cfg_act = QAction("配置管理", self)
+        cfg_act.setStatusTip("打开图形化配置管理")
+        cfg_act.triggered.connect(self._open_config_dialog)
+        cfg_menu.addAction(cfg_act)
 
         self._tabs = QTabWidget()
         self._tabs.setTabsClosable(True)
@@ -85,6 +94,7 @@ class MainWindow(QMainWindow):
         sb.addPermanentWidget(lab, 1)
 
     def _add_concentration_tab(self) -> None:
+        self._config = self._config_manager.get_config()
         w = ConcentrationExtractionWidget(self._config, self)
         w.log_signal.connect(self._on_module_log)
         w.finished.connect(self._on_module_finished)
@@ -137,6 +147,12 @@ class MainWindow(QMainWindow):
     def _show_about(self) -> None:
         QMessageBox.information(self, "关于", ABOUT_DIALOG_TEXT)
 
+    def _open_config_dialog(self) -> None:
+        dlg = ConfigDialog(self._config_manager, self)
+        if dlg.exec_():
+            self._config = self._config_manager.get_config()
+            self.setWindowTitle(f"{self._config.get('tool_name')} v{self._config.get('version')}")
+
     def closeEvent(self, event) -> None:
         for i in range(self._tabs.count() - 1, -1, -1):
             w = self._tabs.widget(i)
@@ -157,11 +173,9 @@ class MainWindow(QMainWindow):
 
 
 def run_application() -> None:
-    import extractor
-
-    config = extractor.load_config()
     app = QApplication(sys.argv)
-    win = MainWindow(config)
+    cfg_manager = ConfigManager()
+    win = MainWindow(cfg_manager)
     win.show()
     app.exec_()
 

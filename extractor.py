@@ -31,6 +31,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 
 from pk_automation.release_metadata import OUTPUT_FILE_FOOTER_LINE
+from pk_automation.config_manager import DEFAULT_CONFIG, ConfigManager
 
 
 
@@ -54,171 +55,89 @@ import pandas as pd
 
 
 
-def parse_sample_name(name):
-
-
-
-    """
-
-
-
-    Return (route, time_h, animal_id)
-
-
-
-    """
-
-
-
+def _parse_sample_name_legacy(name: Any) -> Dict[str, Any]:
     if name is None:
-
-
-
-        return (None, np.nan, None)
-
-
-
+        return {}
     s = str(name).strip()
-
-
-
-    if not s:
-
-
-
-        return (None, np.nan, None)
-
-
-
-
-
-
-
-    if "formulation" in s.lower():
-
-
-
-        return (None, np.nan, None)
-
-
-
-
-
-
+    if not s or "formulation" in s.lower():
+        return {}
 
     route = None
-
-
-
     m_route = re.search(r"(?i)(?:^|[-_\s])(IV|PO\d*)(?:$|[-_\s])", s)
-
-
-
     if m_route:
-
-
-
         route_raw = m_route.group(1).upper()
-
-
-
         route = "PO" if route_raw.startswith("PO") else ("IV" if route_raw == "IV" else None)
-
-
-
     if route is None:
-
-
-
-        return (None, np.nan, None)
-
-
-
-
-
-
+        return {}
 
     m_time = re.search(r"(?i)(\d+(?:\.\d+)?)\s*h(?:r)?", s)
-
-
-
     if not m_time:
-
-
-
-        return (None, np.nan, None)
-
-
-
+        return {}
     time_h = float(m_time.group(1))
 
-
-
-
-
-
-
     animal_id = None
-
-
-
     m_rmd = re.search(r"(?i)(?:^|[-_\s])(R|M|D)\s*#?\s*(\d+)(?:$|[-_\s])", s)
-
-
-
     if m_rmd:
-
-
-
         animal_id = f"{m_rmd.group(1).upper()}{m_rmd.group(2)}"
-
-
-
     if animal_id is None:
-
-
-
         m_rat = re.search(r"(?i)(?:^|[-_\s])Rat\s*#?\s*(\d+)(?:$|[-_\s])", s)
-
-
-
         if m_rat:
-
-
-
             animal_id = f"Rat{m_rat.group(1)}"
-
-
-
     if animal_id is None:
-
-
-
         m_tail = re.search(r"-(\d+)$", s)
-
-
-
         if m_tail:
-
-
-
             animal_id = f"Animal{m_tail.group(1)}"
-
-
-
     if animal_id is None:
+        return {}
+    return {
+        "compound": "",
+        "route": route.upper().strip(),
+        "time": time_h,
+        "animal": animal_id,
+        "tissue": "plasma",
+        "source": "legacy",
+    }
 
 
+def parse_sample_name(name: Any, config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if name is None:
+        return {}
+    s = str(name).strip()
+    if not s:
+        return {}
 
-        return (None, np.nan, None)
+    naming = (config or {}).get("naming", {})
+    sep = str(naming.get("separator", "_"))
+    order = naming.get("field_order", ["compound", "route", "time", "animal", "tissue"])
+    time_suffix = str(naming.get("time_suffix", "h"))
+    default_tissue = str(naming.get("tissue_default", "plasma")).strip() or "plasma"
 
+    if not isinstance(order, list) or not order:
+        return _parse_sample_name_legacy(name)
 
-
-
-
-
-
-    return (route, time_h, animal_id)
+    parts = [p.strip() for p in s.split(sep)] if sep else [s]
+    if len(parts) == len(order):
+        parsed = dict(zip(order, parts))
+        route_raw = str(parsed.get("route", "")).strip()
+        time_raw = str(parsed.get("time", "")).strip()
+        animal_raw = str(parsed.get("animal", "")).strip()
+        if route_raw and time_raw and animal_raw:
+            if time_suffix and time_raw.lower().endswith(time_suffix.lower()):
+                time_raw = time_raw[: -len(time_suffix)]
+            try:
+                time_val = float(str(time_raw).strip())
+            except ValueError:
+                return _parse_sample_name_legacy(name)
+            tissue = str(parsed.get("tissue", "")).strip() or default_tissue
+            return {
+                "compound": str(parsed.get("compound", "")).strip(),
+                "route": route_raw.upper(),
+                "time": time_val,
+                "animal": animal_raw,
+                "tissue": tissue,
+                "source": "config",
+            }
+    return _parse_sample_name_legacy(name)
 
 
 
@@ -825,6 +744,77 @@ def _build_route_table(route_df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _safe_sheet_name(name: str, used: set[str]) -> str:
+    cleaned = re.sub(r"[:\\/*?\[\]]", "_", str(name).strip() or "Sheet")
+    cleaned = cleaned[:31] or "Sheet"
+    base = cleaned
+    idx = 1
+    while cleaned in used:
+        suffix = f"_{idx}"
+        trimmed = base[: max(1, 31 - len(suffix))]
+        cleaned = f"{trimmed}{suffix}"
+        idx += 1
+    used.add(cleaned)
+    return cleaned
+
+
+def _write_route_block(
+    writer: pd.ExcelWriter,
+    sheet_name: str,
+    start_row: int,
+    route: str,
+    route_df: pd.DataFrame,
+    params_path: Optional[str],
+    logs: List[str],
+    logger,
+    config: Dict[str, Any],
+) -> int:
+    pd.DataFrame([{"Route": f"Route: {route}"}]).to_excel(
+        writer, sheet_name=sheet_name, index=False, header=False, startrow=start_row
+    )
+    table = _build_route_table(route_df)
+    table = _append_winnonlin_rows_to_table(
+        table=table,
+        route=route,
+        winnonlin_path=params_path,
+        logs=logs,
+        logger=logger,
+        config=config,
+    )
+    table.to_excel(writer, sheet_name=sheet_name, index=False, startrow=start_row + 1)
+    return start_row + len(table) + 4
+
+
+def _apply_bql_policy(conc_value: Any, is_bql: bool, lloq_value: Optional[float], mode: str) -> Any:
+    if not is_bql:
+        return conc_value
+    if mode == "half_lloq" and lloq_value is not None:
+        return float(lloq_value) / 2.0
+    if mode == "zero":
+        return 0.0
+    return "<LLOQ"
+
+
+def _build_long_format_df(df: pd.DataFrame, bql_mode: str, lloq_value: Optional[float]) -> pd.DataFrame:
+    out = df.copy()
+    out["BQL Flag"] = out["FinalConc"].astype(str).str.upper().eq("BQL")
+    out["Concentration"] = [
+        _apply_bql_policy(v, bool(flag), lloq_value, bql_mode)
+        for v, flag in zip(out["FinalConc"], out["BQL Flag"])
+    ]
+    long_df = pd.DataFrame(
+        {
+            "Animal ID": out["AnimalID"],
+            "Time": out["Time_h"],
+            "Concentration": out["Concentration"],
+            "Route": out["Route"],
+            "Tissue": out["Tissue"],
+            "BQL Flag": out["BQL Flag"],
+        }
+    )
+    return long_df.sort_values(["Tissue", "Route", "Time", "Animal ID"], kind="mergesort").reset_index(drop=True)
+
+
 
 
 
@@ -848,6 +838,31 @@ WINNONLIN_PO_PARAM_SPECS: List[Tuple[str, str, str]] = [
     ("MRT0-inf", "MRTINF_obs", "h"),
     ("t1/2", "HL_Lambda_z", "h"),
 ]
+
+
+def _display_to_specs(route: str, config: Dict[str, Any]) -> List[Tuple[str, str, str]]:
+    route_u = route.upper()
+    if route_u == "IV":
+        default_specs = WINNONLIN_IV_PARAM_SPECS
+    elif route_u == "PO":
+        default_specs = WINNONLIN_PO_PARAM_SPECS
+    else:
+        default_specs = []
+    route_cfg = (config.get("pk_params_display") or {}).get(route.upper(), {})
+    params = route_cfg.get("params") if isinstance(route_cfg, dict) else None
+    if not isinstance(params, list) or not params:
+        return default_specs
+    out: List[Tuple[str, str, str]] = []
+    for p in params:
+        text = str(p).strip()
+        if not text:
+            continue
+        m = re.match(r"^(.*?)\s*\((.*)\)\s*$", text)
+        if m:
+            out.append((m.group(1).strip(), m.group(1).strip(), m.group(2).strip()))
+        else:
+            out.append((text, text, ""))
+    return out
 
 
 def _winnonlin_clean_param_token(raw: str) -> str:
@@ -993,8 +1008,8 @@ def _map_winnonlin_sort_to_concentration_columns(
     return sort_to_col, col_to_sort
 
 
-def _find_final_parameters_sheet_name(xl: pd.ExcelFile) -> Optional[str]:
-    target = _normalize_lookup_name("Final Parameters")
+def _find_final_parameters_sheet_name(xl: pd.ExcelFile, target_name: str) -> Optional[str]:
+    target = _normalize_lookup_name(target_name)
     for name in xl.sheet_names:
         if _normalize_lookup_name(name) == target:
             return name
@@ -1030,10 +1045,10 @@ def parse_winnonlin_params(
     """
     cfg = dict(config or {})
     route_u = route.upper().strip()
-    specs = WINNONLIN_IV_PARAM_SPECS if route_u == "IV" else WINNONLIN_PO_PARAM_SPECS
+    specs = _display_to_specs(route_u, cfg)
     needed_keys_list = [wn for _, wn, _ in specs]
     needed_keys = set(needed_keys_list)
-    norm_to_canonical = _winnonlin_build_norm_to_canonical(needed_keys_list)
+    norm_to_canonical = _winnonlin_build_norm_to_canonical(needed_keys_list) if needed_keys_list else {}
 
     p = Path(file_path)
     if not p.exists():
@@ -1046,9 +1061,10 @@ def parse_winnonlin_params(
         _log(logs, f"警告：无法打开 WinNonlin（{route}）文件（{p}）：{exc}", logger)
         return {}
 
-    sheet = _find_final_parameters_sheet_name(xl)
+    params_sheet_name = str(cfg.get("params_sheet_name", "Final Parameters"))
+    sheet = _find_final_parameters_sheet_name(xl, params_sheet_name)
     if sheet is None:
-        _log(logs, f"警告：WinNonlin（{route}）文件中未找到「Final Parameters」工作表：{p}", logger)
+        _log(logs, f"警告：WinNonlin（{route}）文件中未找到「{params_sheet_name}」工作表：{p}", logger)
         try:
             xl.close()
         except Exception:
@@ -1102,10 +1118,13 @@ def parse_winnonlin_params(
         info_params += f" …（共 {work['_param'].nunique()} 种不同取值）"
     _log(logs, info_params, logger)
 
-    work["_canon"] = work["_param"].map(
-        lambda x: _winnonlin_canonical_for_file_param(str(x), norm_to_canonical)
-    )
-    work = work.dropna(subset=["_canon"])
+    if needed_keys_list:
+        work["_canon"] = work["_param"].map(
+            lambda x: _winnonlin_canonical_for_file_param(str(x), norm_to_canonical)
+        )
+        work = work.dropna(subset=["_canon"])
+    else:
+        work["_canon"] = work["_param"].astype(str).str.strip()
     work = work.drop_duplicates(subset=["_sort", "_canon"], keep="first")
 
     file_params_by_sort: Dict[str, List[str]] = {}
@@ -1121,7 +1140,7 @@ def parse_winnonlin_params(
     for _, row in work.iterrows():
         sort = str(row["_sort"]).strip()
         canon = str(row["_canon"])
-        default_u = next(d for b, k, d in specs if k == canon)
+        default_u = next((d for b, k, d in specs if k == canon), "")
         u_raw = row["_units"] if units_col else ""
         unit_out = default_u
         if isinstance(u_raw, str) and u_raw.strip():
@@ -1163,7 +1182,8 @@ def parse_winnonlin_params(
 
     for col in animal_columns:
         src_sort = col_to_sort.get(col)
-        for _, wn_key, default_u in specs:
+        iter_specs = specs if specs else [(k, k, "") for k in sorted(needed_keys or by_sort_canon.get(src_sort, {}).keys())]
+        for _, wn_key, default_u in iter_specs:
             if wn_key in by_column[col]:
                 continue
             by_column[col][wn_key] = ("NC", default_u)
@@ -1247,7 +1267,8 @@ def _append_winnonlin_rows_to_table(
     if not by_animal:
         return table
 
-    specs = WINNONLIN_IV_PARAM_SPECS if route.upper() == "IV" else WINNONLIN_PO_PARAM_SPECS
+    cfg = dict(config or {})
+    specs = _display_to_specs(route, cfg)
 
     missing_animals = [ac for ac in animal_cols if ac not in by_animal]
     if missing_animals:
@@ -1265,6 +1286,9 @@ def _append_winnonlin_rows_to_table(
             logger,
         )
 
+    if not specs:
+        all_keys = sorted({k for row in by_animal.values() for k in row.keys()})
+        specs = [(k, k, "") for k in all_keys]
     nc_counts: Dict[str, int] = {wn: 0 for _, wn, _ in specs}
     ok_counts: Dict[str, int] = {wn: 0 for _, wn, _ in specs}
     for ac in animal_cols:
@@ -1316,98 +1340,37 @@ def _append_winnonlin_rows_to_table(
 
 
 def load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
-
-
-
     if config_path:
-
-
-
         cfg_path = Path(config_path)
+        if not cfg_path.exists():
+            cfg_path.parent.mkdir(parents=True, exist_ok=True)
+            cfg_path.write_text(json.dumps(DEFAULT_CONFIG, ensure_ascii=False, indent=2), encoding="utf-8")
+            return dict(DEFAULT_CONFIG)
+        data = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
+        if not isinstance(data, dict):
+            return dict(DEFAULT_CONFIG)
+        merged = dict(DEFAULT_CONFIG)
+        merged.update(data)
+        return merged
+    mgr = ConfigManager()
+    return mgr.get_config()
 
 
-
-    else:
-
-
-
-        base_dir = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
-
-
-
-        cfg_path = base_dir / "config.json"
-
-
-
-    defaults: Dict[str, Any] = {
-
-
-
-        "tool_name": "PK Data Extractor",
-
-
-
-        "version": "1.0.0",
-
-
-
-        "update_date": "2026-04-13",
-
-
-
-        "author": "张三",
-
-
-
-        "email": "zhangsan@example.com",
-
-
-
-        "wechat": "zhangsan_pk",
-
-
-
-        "footer_text": "问题反馈 / 需求建议 -> zhangsan@example.com",
-
-
-
-        "output_comment": "本报告由PK Data Extractor v1.0.0生成，如有疑问请联系 zhangsan@example.com",
-
-
-
-        "animal_id_mapping": {},
-
-
-
-    }
-
-
-
-    if not cfg_path.exists():
-
-
-
-        cfg_path.write_text(json.dumps(defaults, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-
-        return defaults
-
-
-
-    data = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
-
-
-
-    merged = dict(defaults)
-
-
-
-    merged.update(data)
-
-
-
-    return merged
+def _resolve_params_by_route(
+    params_by_route: Optional[Dict[str, str]],
+    winnonlin_iv_path: Optional[str],
+    winnonlin_po_path: Optional[str],
+) -> Dict[str, str]:
+    out: Dict[str, str] = {}
+    if isinstance(params_by_route, dict):
+        for k, v in params_by_route.items():
+            if str(k).strip() and str(v).strip():
+                out[str(k).strip().upper()] = str(v).strip()
+    if winnonlin_iv_path and str(winnonlin_iv_path).strip():
+        out["IV"] = str(winnonlin_iv_path).strip()
+    if winnonlin_po_path and str(winnonlin_po_path).strip():
+        out["PO"] = str(winnonlin_po_path).strip()
+    return out
 
 
 
@@ -1424,6 +1387,8 @@ def extract_pk_data(
     output_excel_path: str,
     config: Optional[Dict[str, Any]] = None,
     logger=None,
+    params_by_route: Optional[Dict[str, str]] = None,
+    output_format: Optional[str] = None,
     winnonlin_iv_path: Optional[str] = None,
     winnonlin_po_path: Optional[str] = None,
     config_path: Optional[str] = None,
@@ -1483,10 +1448,9 @@ def extract_pk_data(
 
 
 
-    if winnonlin_iv_path:
-        _log(logs, f"WinNonlin IV params file: {Path(winnonlin_iv_path)}", logger)
-    if winnonlin_po_path:
-        _log(logs, f"WinNonlin PO params file: {Path(winnonlin_po_path)}", logger)
+    route_param_files = _resolve_params_by_route(params_by_route, winnonlin_iv_path, winnonlin_po_path)
+    for r_key, pth in sorted(route_param_files.items()):
+        _log(logs, f"WinNonlin {r_key} params file: {Path(pth)}", logger)
 
 
 
@@ -2037,19 +2001,22 @@ def extract_pk_data(
 
 
 
-    parsed = df[sample_name_col].apply(parse_sample_name)
-
-
-
-    df[["Route", "Time_h", "AnimalID"]] = pd.DataFrame(parsed.tolist(), index=df.index)
-
-
-
+    parsed = df[sample_name_col].apply(lambda x: parse_sample_name(x, config=config))
+    parsed_df = pd.DataFrame(parsed.tolist(), index=df.index)
+    for col, mapped in [
+        ("route", "Route"),
+        ("time", "Time_h"),
+        ("animal", "AnimalID"),
+        ("tissue", "Tissue"),
+        ("compound", "Compound"),
+        ("source", "ParseSource"),
+    ]:
+        df[mapped] = parsed_df[col] if col in parsed_df.columns else np.nan
     bad = (df["Route"].isna() | df["Time_h"].isna() | df["AnimalID"].isna()).sum()
-
-
-
+    fallback_hits = (df["ParseSource"].astype(str) == "legacy").sum()
     _log(logs, f"Rows with unparseable names: {int(bad)}.", logger)
+    if fallback_hits:
+        _log(logs, f"信息：样品名解析命中旧版fallback {int(fallback_hits)} 行。", logger)
 
 
 
@@ -2058,6 +2025,10 @@ def extract_pk_data(
 
 
     df = df.dropna(subset=["Route", "Time_h", "AnimalID"]).copy()
+    df["Route"] = df["Route"].astype(str).str.upper().str.strip()
+    df["Tissue"] = df["Tissue"].astype(str).str.strip().replace({"": np.nan}).fillna(
+        str((config or {}).get("naming", {}).get("tissue_default", "plasma"))
+    )
 
 
 
@@ -2085,7 +2056,7 @@ def extract_pk_data(
 
 
 
-    df = df.groupby(["Route", "Time_h", "AnimalID"], as_index=False).tail(1).copy()
+    df = df.groupby(["Tissue", "Route", "Time_h", "AnimalID"], as_index=False).tail(1).copy()
 
 
 
@@ -2097,61 +2068,48 @@ def extract_pk_data(
 
 
 
+    used_sheets: set[str] = set()
     with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
-
-
-
-        for route in ["IV", "PO"]:
-
-
-
-            sub = df[df["Route"] == route].copy()
-
-
-
-            _log(logs, f"Route '{route}' valid rows: {len(sub)}.", logger)
-
-
-
-            if sub.empty:
-
-
-
-                pd.DataFrame([{"Message": f"No valid {route} data found."}]).to_excel(writer, sheet_name=route, index=False)
-
-
-
-            else:
-
-
-
-                table = _build_route_table(sub)
-
-
-
-                wn_path = winnonlin_iv_path if route == "IV" else winnonlin_po_path
-
-
-
-                table = _append_winnonlin_rows_to_table(
-                    table, route, wn_path, logs, logger, config=config
+        for tissue in sorted(df["Tissue"].unique(), key=lambda x: str(x).lower()):
+            tissue_df = df[df["Tissue"] == tissue].copy()
+            if tissue_df.empty:
+                continue
+            sheet_name = _safe_sheet_name(str(tissue), used_sheets)
+            start_row = 0
+            for route in sorted(tissue_df["Route"].unique(), key=lambda x: str(x).lower()):
+                sub = tissue_df[tissue_df["Route"] == route].copy()
+                _log(logs, f"Tissue '{tissue}', route '{route}' valid rows: {len(sub)}.", logger)
+                if sub.empty:
+                    continue
+                wn_path = route_param_files.get(str(route).upper())
+                start_row = _write_route_block(
+                    writer=writer,
+                    sheet_name=sheet_name,
+                    start_row=start_row,
+                    route=str(route),
+                    route_df=sub,
+                    params_path=wn_path,
+                    logs=logs,
+                    logger=logger,
+                    config=config or {},
                 )
+        pd.DataFrame([{"备注": OUTPUT_FILE_FOOTER_LINE}]).to_excel(
+            writer,
+            sheet_name=_safe_sheet_name("备注", used_sheets),
+            index=False,
+        )
 
-
-
-                table.to_excel(writer, sheet_name=route, index=False)
-
-
-
-                _log(logs, f"Route '{route}' pivot shape: {table.shape}.", logger)
-
-
-
-
-
-
-
-        pd.DataFrame([{"备注": OUTPUT_FILE_FOOTER_LINE}]).to_excel(writer, sheet_name="备注", index=False)
+    fmt = str(output_format or (config or {}).get("default_output_format", "wide")).lower()
+    if fmt in {"long", "both"}:
+        long_df = _build_long_format_df(
+            df=df,
+            bql_mode=str((config or {}).get("bql_handling", "keep_text")).lower(),
+            lloq_value=lloq_preset,
+        )
+        long_output_path = output_path.with_name(f"{output_path.stem}_long.xlsx")
+        with pd.ExcelWriter(long_output_path, engine="openpyxl") as long_writer:
+            long_df.to_excel(long_writer, sheet_name="All_Data_Long", index=False)
+        _log(logs, f"Long format output saved to: {long_output_path}", logger)
 
 
 
@@ -2249,6 +2207,17 @@ def main() -> None:
 
 
     parser.add_argument("--po-params", dest="po_params", help="WinNonlin PO Final Parameters Excel (.xls/.xlsx)")
+    parser.add_argument(
+        "--params-by-route",
+        dest="params_by_route",
+        help="JSON object or json file path mapping route to WinNonlin params file",
+    )
+    parser.add_argument(
+        "--output-format",
+        dest="output_format",
+        choices=["wide", "long", "both"],
+        help="Output format mode",
+    )
 
 
 
@@ -2292,9 +2261,23 @@ def main() -> None:
 
 
 
+    route_params_input: Optional[Dict[str, str]] = None
+    if args.params_by_route:
+        raw = str(args.params_by_route).strip()
+        candidate = Path(raw)
+        if candidate.exists():
+            payload = json.loads(candidate.read_text(encoding="utf-8-sig"))
+        else:
+            payload = json.loads(raw)
+        if not isinstance(payload, dict):
+            parser.error("--params-by-route must be a JSON object or json file path")
+        route_params_input = {str(k).upper(): str(v) for k, v in payload.items() if str(k).strip() and str(v).strip()}
+
     extract_pk_data(
         args.input_excel_path,
         args.output_excel_path,
+        params_by_route=route_params_input,
+        output_format=args.output_format,
         winnonlin_iv_path=args.iv_params,
         winnonlin_po_path=args.po_params,
         config_path=args.config_path,

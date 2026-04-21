@@ -18,15 +18,15 @@ class ExtractWorker(QThread):
         inp: str,
         outp: str,
         config: Dict[str, Any],
-        winnonlin_iv_path: Optional[str] = None,
-        winnonlin_po_path: Optional[str] = None,
+        params_by_route: Optional[Dict[str, str]] = None,
+        output_format: Optional[str] = None,
     ) -> None:
         super().__init__()
         self.inp = inp
         self.outp = outp
         self.config = config
-        self.winnonlin_iv_path = winnonlin_iv_path
-        self.winnonlin_po_path = winnonlin_po_path
+        self.params_by_route = params_by_route or {}
+        self.output_format = output_format
 
     def run(self) -> None:
         try:
@@ -37,8 +37,8 @@ class ExtractWorker(QThread):
                 self.outp,
                 config=self.config,
                 logger=lambda m: self.log.emit(m),
-                winnonlin_iv_path=self.winnonlin_iv_path,
-                winnonlin_po_path=self.winnonlin_po_path,
+                params_by_route=self.params_by_route,
+                output_format=self.output_format,
             )
             self.done.emit(final_out)
         except Exception as exc:
