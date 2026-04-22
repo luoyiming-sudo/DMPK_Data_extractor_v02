@@ -5,8 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
-    QCheckBox,
+    QHBoxLayout,
     QFileDialog,
     QGroupBox,
     QInputDialog,
@@ -62,12 +63,61 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
         params_layout.addWidget(add_route_btn)
         layout.addWidget(self._params_group)
 
-        self.output_long_check = QCheckBox("输出长格式（适用于WinNonlin）")
-        layout.addWidget(self.output_long_check)
-
-        self.start_btn = QPushButton("开始提取")
-        self.start_btn.clicked.connect(self._start_extract)
-        layout.addWidget(self.start_btn)
+        self._start_btn_report = QPushButton("开始提取（报告）")
+        self._start_btn_report.setObjectName("startExtractReport")
+        self._start_btn_report.setCursor(Qt.PointingHandCursor)
+        self._start_btn_report.setStyleSheet(
+            """
+            QPushButton#startExtractReport {
+                background-color: #2196F3;
+                color: #ffffff;
+                font-weight: bold;
+                padding: 10px 14px;
+                border: none;
+                border-radius: 4px;
+            }
+            QPushButton#startExtractReport:hover:enabled { background-color: #1976D2; }
+            QPushButton#startExtractReport:pressed:enabled { background-color: #1565C0; }
+            QPushButton#startExtractReport:disabled { background-color: #90CAF9; color: #E3F2FD; }
+            """
+        )
+        self._start_btn_report.setToolTip(
+            "生成按途径/组织分组的宽表：时间为行、动物为列，并含 Mean / SD / CV%。\n"
+            "若在上表「WinNonlin 参数文件」中指定了与途径对应的参数表，\n"
+            "将在各浓度表下方自动追加该途径的 WinNonlin 终末参数。适用于粘入报告或汇总稿。"
+        )
+        self._start_btn_wnl = QPushButton("开始提取（WinNonlin）")
+        self._start_btn_wnl.setObjectName("startExtractWinnonlin")
+        self._start_btn_wnl.setCursor(Qt.PointingHandCursor)
+        self._start_btn_wnl.setStyleSheet(
+            """
+            QPushButton#startExtractWinnonlin {
+                background-color: #4CAF50;
+                color: #ffffff;
+                font-weight: bold;
+                padding: 10px 14px;
+                border: none;
+                border-radius: 4px;
+            }
+            QPushButton#startExtractWinnonlin:hover:enabled { background-color: #43A047; }
+            QPushButton#startExtractWinnonlin:pressed:enabled { background-color: #388E3C; }
+            QPushButton#startExtractWinnonlin:disabled { background-color: #A5D6A7; color: #E8F5E9; }
+            """
+        )
+        self._start_btn_wnl.setToolTip(
+            "仅生成长表 Excel：一行一条浓度，含动物、时间、途径、组织、BQL 标志等，\n"
+            "可导入 WinNonlin 作 PK 拟合。本模式不读取、不追加 WinNonlin 参数文件（长表为后续建模输入，无需在表中填参数）。"
+        )
+        self._start_btn_report.clicked.connect(
+            lambda: self._start_extract(output_format="wide", use_winnonlin_params=True)
+        )
+        self._start_btn_wnl.clicked.connect(
+            lambda: self._start_extract(output_format="long", use_winnonlin_params=False)
+        )
+        _btn_row = QHBoxLayout()
+        _btn_row.addWidget(self._start_btn_report, 1)
+        _btn_row.addWidget(self._start_btn_wnl, 1)
+        layout.addLayout(_btn_row)
 
         self.log_text = QTextEdit()
         self.log_text.setReadOnly(True)
@@ -109,11 +159,14 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
             self._worker.wait(5000)
         self._worker = None
         self._task_running = False
-        self.start_btn.setEnabled(True)
+        self._set_extract_buttons_enabled(True)
 
     def _append_log(self, msg: str) -> None:
         self.log_text.append(msg)
         self.log_signal.emit(msg)
+
+    def _on_analyte_progress(self, name: str, index: int, total: int) -> None:
+        self._append_log(f"── 分析物进度: {name}（{index}/{total}）──")
 
     def _pick_input(self) -> None:
         p, _ = QFileDialog.getOpenFileName(
@@ -175,7 +228,11 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
                 self.params_table.removeRow(row)
                 return
 
-    def _start_extract(self) -> None:
+    def _set_extract_buttons_enabled(self, enabled: bool) -> None:
+        self._start_btn_report.setEnabled(enabled)
+        self._start_btn_wnl.setEnabled(enabled)
+
+    def _start_extract(self, output_format: str, use_winnonlin_params: bool) -> None:
         if self._task_running:
             QMessageBox.warning(self, "提示", "任务正在进行中，请等待完成后再开始。")
             return
@@ -187,18 +244,27 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
         if not outp:
             outp = str(Path(inp).with_name("PK_Data_Extracted.xlsx"))
             self.output_edit.setText(outp)
-        self.start_btn.setEnabled(False)
+        self._set_extract_buttons_enabled(False)
         self._task_running = True
         self.log_text.clear()
+        if output_format == "wide":
+            self._append_log("当前输出：宽表（报告），含各途径/组织分 Sheet 与 Mean/SD/CV%")
+            if use_winnonlin_params:
+                self._append_log("将使用下方表格中的 WinNonlin 参数文件（按途径）追加到浓度表。")
+            else:
+                self._append_log("未使用 WinNonlin 参数文件。")
+        else:
+            self._append_log("当前输出：长表（WinNonlin 导入用），工作表 All_Data_Long，单文件长格式。")
+            self._append_log("长表模式不追加 WinNonlin 参数，已忽略参数文件列表。")
         params_by_route: Dict[str, str] = {}
-        for row in range(self.params_table.rowCount()):
-            route_item = self.params_table.item(row, 0)
-            path_item = self.params_table.item(row, 1)
-            route = route_item.text().strip().upper() if route_item else ""
-            fpath = path_item.text().strip() if path_item else ""
-            if route and fpath:
-                params_by_route[route] = fpath
-        output_format = "long" if self.output_long_check.isChecked() else "wide"
+        if use_winnonlin_params and output_format == "wide":
+            for row in range(self.params_table.rowCount()):
+                route_item = self.params_table.item(row, 0)
+                path_item = self.params_table.item(row, 1)
+                route = route_item.text().strip().upper() if route_item else ""
+                fpath = path_item.text().strip() if path_item else ""
+                if route and fpath:
+                    params_by_route[route] = fpath
         self._worker = ExtractWorker(
             inp=inp,
             outp=outp,
@@ -207,6 +273,7 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
             output_format=output_format,
         )
         self._worker.log.connect(self._append_log)
+        self._worker.analyte_progress.connect(self._on_analyte_progress)
         self._worker.done.connect(self._on_done)
         self._worker.fail.connect(self._on_fail)
         self._worker.finished.connect(self._on_worker_finished)
@@ -224,5 +291,5 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
 
     def _on_worker_finished(self) -> None:
         self._task_running = False
-        self.start_btn.setEnabled(True)
+        self._set_extract_buttons_enabled(True)
         self._worker = None

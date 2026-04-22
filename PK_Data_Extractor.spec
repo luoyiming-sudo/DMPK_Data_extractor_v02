@@ -1,5 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
-
+# PyInstaller: windowed GUI from run_gui.py (same as: python -m pk_automation.main).
+# build_exe.bat 默认使用 PyInstaller 命令行，不一定读取本 spec 文件。
 
 a = Analysis(
     ['run_gui.py'],
