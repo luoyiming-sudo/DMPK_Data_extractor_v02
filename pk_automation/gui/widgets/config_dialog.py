@@ -139,7 +139,7 @@ class ConfigDialog(QDialog):
         self.time_suffix_edit.setText(str(naming.get("time_suffix", "h")))
         self.default_tissue_edit.setText(str(naming.get("tissue_default", "plasma")))
         self.field_order_list.clear()
-        for item in naming.get("field_order", ["compound", "route", "time", "tissue", "animal"]):
+        for item in naming.get("field_order", ["compound", "route", "time", "animal", "tissue"]):
             self.field_order_list.addItem(QListWidgetItem(str(item)))
 
         self.route_list.clear()

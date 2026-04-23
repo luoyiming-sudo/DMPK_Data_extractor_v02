@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# PyInstaller: console app from extractor.py (CLI: python extractor.py in.xlsx out.xlsx).
+
 
 a = Analysis(
     ['extractor.py'],

@@ -12,7 +12,6 @@ class ExtractWorker(QThread):
     log = pyqtSignal(str)
     done = pyqtSignal(str)
     fail = pyqtSignal(str)
-    analyte_progress = pyqtSignal(str, int, int)
 
     def __init__(
         self,
@@ -33,9 +32,6 @@ class ExtractWorker(QThread):
         try:
             import extractor
 
-            def _on_analyte(name: str, index: int, total: int) -> None:
-                self.analyte_progress.emit(name, index, total)
-
             final_out = extractor.extract_pk_data(
                 self.inp,
                 self.outp,
@@ -43,11 +39,7 @@ class ExtractWorker(QThread):
                 logger=lambda m: self.log.emit(m),
                 params_by_route=self.params_by_route,
                 output_format=self.output_format,
-                on_analyte_start=_on_analyte,
             )
-            if isinstance(final_out, list):
-                self.done.emit("\n".join(final_out))
-            else:
-                self.done.emit(final_out)
+            self.done.emit(final_out)
         except Exception as exc:
             self.fail.emit(f"{exc}\n{traceback.format_exc()}")

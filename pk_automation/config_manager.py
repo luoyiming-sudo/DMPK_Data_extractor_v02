@@ -23,32 +23,31 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "animal_id_mapping": {},
     "naming": {
         "separator": "_",
-        "field_order": ["compound", "route", "time", "tissue", "animal"],
+        "field_order": ["compound", "route", "time", "animal", "tissue"],
         "time_suffix": "h",
         "tissue_default": "plasma",
-        "strip_suffix_regexes": None,
     },
     "pk_params_display": {
         "IV": {
             "params": [
-                "AUClast",
-                "AUCINF_obs",
-                "Vss_obs",
-                "Cl_obs",
-                "MRTlast",
-                "MRTINF_obs",
-                "HL_Lambda_z",
+                "AUC0-last (h·(ng/mL))",
+                "AUC0-inf (h·(ng/mL))",
+                "Vss (mL/kg)",
+                "CL (mL/hr/kg)",
+                "MRT0-last (h)",
+                "MRT0-inf (h)",
+                "t1/2 (h)",
             ]
         },
         "PO": {
             "params": [
-                "Cmax",
-                "Tmax",
-                "AUClast",
-                "AUCINF_obs",
-                "MRTlast",
-                "MRTINF_obs",
-                "HL_Lambda_z",
+                "Cmax (ng/mL)",
+                "Tmax (h)",
+                "AUC0-last (h·(ng/mL))",
+                "AUC0-inf (h·(ng/mL))",
+                "MRT0-last (h)",
+                "MRT0-inf (h)",
+                "t1/2 (h)",
             ]
         },
     },
