@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from pathlib import Path
 from typing import List, Optional, Tuple
 
 import pandas as pd
@@ -11,6 +12,23 @@ import pandas as pd
 from pk_automation.extraction.logging_utils import LogFn, log_line
 
 _DEFAULT_GUI_OUTPUT_STEMS = frozenset({"pk_data_extracted", ""})
+
+
+def insert_suffix_before_extension(path_str: str, suffix: str) -> str:
+    """
+    Insert ``suffix`` immediately before the last file extension.
+
+    Examples: ``study1.xlsx`` + ``_report`` → ``study1_report.xlsx``;
+    paths with parents preserve the parent directory.
+    """
+    p = Path(path_str)
+    if not p.name:
+        raise ValueError("path must contain a file name")
+    if p.suffix:
+        new_name = f"{p.stem}{suffix}{p.suffix}"
+    else:
+        new_name = f"{p.name}{suffix}"
+    return str(p.with_name(new_name))
 
 
 def sanitize_windows_filename_stem(stem: str) -> str:

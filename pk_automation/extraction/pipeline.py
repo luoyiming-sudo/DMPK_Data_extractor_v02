@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -48,8 +48,12 @@ def _write_pk_outputs_for_df(
     logger: LogFn,
     skip_bql: bool,
     lloq_preset: Optional[float],
-) -> List[str]:
-    """Concentration/BQL/parse/dedup then write wide and/or long Excel for one analyte slice."""
+) -> Tuple[List[str], int]:
+    """Concentration/BQL/parse/dedup then write wide and/or long Excel for one analyte slice.
+
+    Returns written paths and count of rows dropped later for missing Route/Time/AnimalID
+    (sample names that could not be parsed completely).
+    """
     written: List[str] = []
     conc_col = resolve_concentration_column(df.columns)
     log_line(logs, f"Using concentration column: {conc_col}", logger)
@@ -121,9 +125,28 @@ def _write_pk_outputs_for_df(
     ]:
         df[mapped] = parsed_df[col] if col in parsed_df.columns else np.nan
     df["RepeatTier"] = pd.to_numeric(df["RepeatTier"], errors="coerce").fillna(0).astype(int)
-    bad = (df["Route"].isna() | df["Time_h"].isna() | df["AnimalID"].isna()).sum()
+    unparse_mask = df["Route"].isna() | df["Time_h"].isna() | df["AnimalID"].isna()
+    bad = int(unparse_mask.sum())
     fallback_hits = (df["ParseSource"].astype(str) == "legacy").sum()
-    log_line(logs, f"Rows with unparseable names: {int(bad)}.", logger)
+    log_line(logs, f"Rows with unparseable names: {bad}.", logger)
+    if bad:
+        log_line(logs, "以下样品名未能解析出 Route / Time_h / AnimalID（完整列表，已排除的行不会进入输出表）：", logger)
+        fail_view = df.loc[unparse_mask, [sample_name_col, "Route", "Time_h", "AnimalID"]]
+        for idx, row in fail_view.iterrows():
+            sn = row[sample_name_col]
+            r, t, a = row["Route"], row["Time_h"], row["AnimalID"]
+            missing: List[str] = []
+            if pd.isna(r):
+                missing.append("Route")
+            if pd.isna(t):
+                missing.append("Time_h")
+            if pd.isna(a):
+                missing.append("AnimalID")
+            log_line(
+                logs,
+                f"  · 样品名「{sn}」（Excel 行索引 {idx}，缺失: {', '.join(missing)}）",
+                logger,
+            )
     if fallback_hits:
         log_line(logs, f"信息：样品名解析命中旧版fallback {int(fallback_hits)} 行。", logger)
 
@@ -226,7 +249,7 @@ def _write_pk_outputs_for_df(
         log_line(logs, f"长表已保存: {long_path}", logger)
         written.append(str(long_path))
 
-    return written
+    return written, bad
 
 
 def extract_pk_data(
@@ -240,7 +263,7 @@ def extract_pk_data(
     winnonlin_po_path: Optional[str] = None,
     config_path: Optional[str] = None,
     animal_mapping_file: Optional[str] = None,
-) -> str:
+) -> Tuple[str, int]:
     if config is None:
         cfg: Dict[str, Any] = load_config(config_path)
     else:
@@ -372,6 +395,7 @@ def extract_pk_data(
         )
 
     written_paths: List[str] = []
+    unparseable_total = 0
     for idx, (df_slice, stem_part) in enumerate(jobs):
         if df_slice.empty:
             log_line(logs, f"SKIP: 分析物导出任务 {idx + 1} 无数据（stem={stem_part}）。", logger)
@@ -383,24 +407,24 @@ def extract_pk_data(
             wide_p = base_parent / f"{stem_part}{_SUFFIX_REPORT}.xlsx"
         if fmt in {"long", "both"}:
             long_p = base_parent / f"{stem_part}{_SUFFIX_WINNONLIN}.xlsx"
-        written_paths.extend(
-            _write_pk_outputs_for_df(
-                df_slice,
-                wide_path=wide_p,
-                long_path=long_p,
-                fmt=fmt,
-                sample_name_col=sample_name_col,
-                record_modified_col=record_modified_col,
-                dilution_col=dilution_col,
-                sample_type_col=sample_type_col,
-                config=config or {},
-                route_param_files=route_param_files_wide,
-                logs=logs,
-                logger=logger,
-                skip_bql=skip_bql,
-                lloq_preset=lloq_preset,
-            )
+        chunk_paths, n_bad = _write_pk_outputs_for_df(
+            df_slice,
+            wide_path=wide_p,
+            long_path=long_p,
+            fmt=fmt,
+            sample_name_col=sample_name_col,
+            record_modified_col=record_modified_col,
+            dilution_col=dilution_col,
+            sample_type_col=sample_type_col,
+            config=config or {},
+            route_param_files=route_param_files_wide,
+            logs=logs,
+            logger=logger,
+            skip_bql=skip_bql,
+            lloq_preset=lloq_preset,
         )
+        written_paths.extend(chunk_paths)
+        unparseable_total += n_bad
 
     if not written_paths:
         raise ValueError("No output files written (all analyte slices empty after filters).")
@@ -425,4 +449,4 @@ def extract_pk_data(
         log_text = OUTPUT_FILE_FOOTER_LINE
     log_path.write_text(log_text, encoding="utf-8")
 
-    return "\n".join(written_paths)
+    return "\n".join(written_paths), unparseable_total

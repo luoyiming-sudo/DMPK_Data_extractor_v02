@@ -27,6 +27,7 @@ from pk_automation.release_metadata import (
     OUTPUT_FILE_FOOTER_LINE,
 )
 from pk_automation.gui.modules.concentration_extraction import ConcentrationExtractionWidget
+from pk_automation.gui.widgets.unparseable_hint_dialogs import ProfessionalVersionInfoDialog
 
 
 class MainWindow(QMainWindow):
@@ -55,6 +56,10 @@ class MainWindow(QMainWindow):
         file_menu.addAction(quit_act)
 
         help_menu = self.menuBar().addMenu("帮助")
+        pro_act = QAction("了解专业版", self)
+        pro_act.setStatusTip("查看专业版功能对比、价格与联系方式")
+        pro_act.triggered.connect(self._show_professional_version)
+        help_menu.addAction(pro_act)
         about_act = QAction("关于", self)
         about_act.setStatusTip("查看本工具说明与版本信息")
         about_act.triggered.connect(self._show_about)
@@ -63,7 +68,7 @@ class MainWindow(QMainWindow):
         cfg_menu = self.menuBar().addMenu("配置")
         cfg_act = QAction("配置管理", self)
         cfg_act.setStatusTip("打开图形化配置管理")
-        cfg_act.triggered.connect(self._open_config_dialog)
+        cfg_act.triggered.connect(lambda: self._open_config_dialog())
         cfg_menu.addAction(cfg_act)
 
         self._tabs = QTabWidget()
@@ -95,9 +100,10 @@ class MainWindow(QMainWindow):
 
     def _add_concentration_tab(self) -> None:
         self._config = self._config_manager.get_config()
-        w = ConcentrationExtractionWidget(self._config, self)
+        w = ConcentrationExtractionWidget(self._config, self._config_manager, self)
         w.log_signal.connect(self._on_module_log)
         w.finished.connect(self._on_module_finished)
+        w.open_preferences_requested.connect(self._open_config_dialog_from_hint)
         idx = self._tabs.addTab(w, w.get_tab_title())
         self._tabs.setCurrentIndex(idx)
 
@@ -144,14 +150,28 @@ class MainWindow(QMainWindow):
             Path(path).write_text(out, encoding="utf-8")
             self.statusBar().showMessage(f"日志已保存：{path}", 5000)
 
+    def _show_professional_version(self) -> None:
+        ProfessionalVersionInfoDialog(self).exec_()
+
     def _show_about(self) -> None:
         QMessageBox.information(self, "关于", ABOUT_DIALOG_TEXT)
 
-    def _open_config_dialog(self) -> None:
-        dlg = ConfigDialog(self._config_manager, self)
+    def _open_config_dialog_from_hint(self, open_misc_tab: bool) -> None:
+        self._open_config_dialog(open_misc_tab=bool(open_misc_tab))
+
+    def _open_config_dialog(self, *, open_misc_tab: bool = False) -> None:
+        dlg = ConfigDialog(self._config_manager, self, open_misc_tab=open_misc_tab)
         if dlg.exec_():
             self._config = self._config_manager.get_config()
             self.setWindowTitle(f"{self._config.get('tool_name')} v{self._config.get('version')}")
+            self._refresh_concentration_tab_configs()
+
+    def _refresh_concentration_tab_configs(self) -> None:
+        cfg = self._config_manager.get_config()
+        for i in range(self._tabs.count()):
+            w = self._tabs.widget(i)
+            if isinstance(w, ConcentrationExtractionWidget):
+                w.config = cfg
 
     def closeEvent(self, event) -> None:
         for i in range(self._tabs.count() - 1, -1, -1):

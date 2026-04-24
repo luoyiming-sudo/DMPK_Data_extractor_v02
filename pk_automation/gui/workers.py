@@ -11,7 +11,7 @@ from PyQt5.QtCore import QThread, pyqtSignal
 
 class ExtractWorker(QThread):
     log = pyqtSignal(str)
-    done = pyqtSignal(str)
+    done = pyqtSignal(str, int)
     fail = pyqtSignal(str)
 
     def __init__(
@@ -37,7 +37,7 @@ class ExtractWorker(QThread):
             if outp:
                 Path(self.outp).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
 
-            final_out = extract_pk_data(
+            final_out, unparseable_n = extract_pk_data(
                 self.inp,
                 self.outp,
                 config=self.config,
@@ -45,6 +45,6 @@ class ExtractWorker(QThread):
                 params_by_route=self.params_by_route,
                 output_format=self.output_format,
             )
-            self.done.emit(final_out)
+            self.done.emit(final_out, int(unparseable_n))
         except Exception as exc:
             self.fail.emit(f"{exc}\n{traceback.format_exc()}")

@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -48,7 +49,23 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "bql_handling": "keep_text",
     "params_sheet_name": "Final Parameters",
     "default_output_format": "wide",
+    "suppress_unparseable_sample_dialog": False,
+    "unparseable_dialog_snooze_until": None,
 }
+
+
+def is_unparseable_hint_suppressed(cfg: Dict[str, Any]) -> bool:
+    """永久关闭或处于「本月不再提示」有效期内时返回 True。"""
+    if cfg.get("suppress_unparseable_sample_dialog"):
+        return True
+    until = cfg.get("unparseable_dialog_snooze_until")
+    if until is None or until == "":
+        return False
+    try:
+        end = date.fromisoformat(str(until))
+    except ValueError:
+        return False
+    return date.today() <= end
 
 
 def _deep_merge(user_cfg: Dict[str, Any], default_cfg: Dict[str, Any]) -> Dict[str, Any]:

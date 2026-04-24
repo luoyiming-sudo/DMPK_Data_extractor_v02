@@ -7,6 +7,7 @@ from typing import Any, Dict, List
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -28,7 +29,13 @@ from pk_automation.winnonlin_params import get_route_param_template
 
 
 class ConfigDialog(QDialog):
-    def __init__(self, config_manager: ConfigManager, parent=None) -> None:
+    def __init__(
+        self,
+        config_manager: ConfigManager,
+        parent=None,
+        *,
+        open_misc_tab: bool = False,
+    ) -> None:
         super().__init__(parent)
         self._manager = config_manager
         self._cfg: Dict[str, Any] = self._manager.get_config()
@@ -36,12 +43,14 @@ class ConfigDialog(QDialog):
         self.resize(760, 520)
         self._build_ui()
         self._load_ui_from_config()
+        if open_misc_tab:
+            self._tabs.setCurrentIndex(2)
 
     def _build_ui(self) -> None:
-        tabs = QTabWidget(self)
-        tabs.addTab(self._build_naming_tab(), "样品名解析规则")
-        tabs.addTab(self._build_params_tab(), "给药途径与PK参数")
-        tabs.addTab(self._build_misc_tab(), "其他选项")
+        self._tabs = QTabWidget(self)
+        self._tabs.addTab(self._build_naming_tab(), "样品名解析规则")
+        self._tabs.addTab(self._build_params_tab(), "给药途径与PK参数")
+        self._tabs.addTab(self._build_misc_tab(), "其他选项")
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.Save | QDialogButtonBox.Cancel | QDialogButtonBox.RestoreDefaults
@@ -51,7 +60,7 @@ class ConfigDialog(QDialog):
         buttons.button(QDialogButtonBox.RestoreDefaults).clicked.connect(self._restore_defaults)
 
         layout = QVBoxLayout(self)
-        layout.addWidget(tabs)
+        layout.addWidget(self._tabs)
         layout.addWidget(buttons)
 
     def _build_naming_tab(self) -> QWidget:
@@ -129,9 +138,13 @@ class ConfigDialog(QDialog):
         self.format_combo = QComboBox()
         self.format_combo.addItems(["wide", "long", "both"])
         self.params_sheet_edit = QLineEdit()
+        self.suppress_unparseable_hint_cb = QCheckBox(
+            "永久关闭「样品名无法识别」时的友好提示（日志中仍会记录无法解析的明细）"
+        )
         form.addRow("BQL处理:", self.bql_combo)
         form.addRow("默认输出格式:", self.format_combo)
         form.addRow("参数工作表名:", self.params_sheet_edit)
+        form.addRow("提示与通知:", self.suppress_unparseable_hint_cb)
         return tab
 
     def _load_ui_from_config(self) -> None:
@@ -153,6 +166,9 @@ class ConfigDialog(QDialog):
         self.bql_combo.setCurrentText(str(self._cfg.get("bql_handling", "keep_text")))
         self.format_combo.setCurrentText(str(self._cfg.get("default_output_format", "wide")))
         self.params_sheet_edit.setText(str(self._cfg.get("params_sheet_name", "Final Parameters")))
+        self.suppress_unparseable_hint_cb.setChecked(
+            bool(self._cfg.get("suppress_unparseable_sample_dialog"))
+        )
 
     def _on_route_changed(self, route: str) -> None:
         self.param_list.clear()
@@ -268,6 +284,7 @@ class ConfigDialog(QDialog):
         self._cfg["bql_handling"] = self.bql_combo.currentText()
         self._cfg["default_output_format"] = self.format_combo.currentText()
         self._cfg["params_sheet_name"] = self.params_sheet_edit.text().strip() or "Final Parameters"
+        self._cfg["suppress_unparseable_sample_dialog"] = self.suppress_unparseable_hint_cb.isChecked()
         self._manager.save_config(self._cfg)
         self.accept()
 

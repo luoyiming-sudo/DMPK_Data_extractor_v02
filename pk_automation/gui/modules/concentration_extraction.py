@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtGui import QDragEnterEvent, QDragMoveEvent, QDropEvent
 from PyQt5.QtWidgets import (
     QFileDialog,
@@ -19,10 +19,13 @@ from PyQt5.QtWidgets import (
     QTableWidgetItem,
     QTextEdit,
     QVBoxLayout,
+    QWidget,
 )
 
+from pk_automation.config_manager import ConfigManager, is_unparseable_hint_suppressed
 from pk_automation.gui.base_module_widget import BaseModuleWidget
 from pk_automation.gui.widgets.file_drop_zone import FileDropZone
+from pk_automation.gui.widgets.unparseable_hint_dialogs import UnparseableSampleHintDialog
 from pk_automation.gui.workers import ExtractWorker
 
 _BTN_REPORT_STYLE = """
@@ -105,9 +108,17 @@ class WinnonlinParamsDropTable(QTableWidget):
         event.acceptProposedAction()
 
 
+_UNPARSEABLE_SUPPORT_DIALOG_SHOWN_THIS_SESSION = False
+
+
 class ConcentrationExtractionWidget(BaseModuleWidget):
-    def __init__(self, config: Dict[str, Any], parent=None) -> None:
+    """浓度提取页；解析失败时可引导打开专业版说明或配置。"""
+
+    open_preferences_requested = pyqtSignal(bool)
+
+    def __init__(self, config: Dict[str, Any], config_manager: ConfigManager, parent=None) -> None:
         super().__init__(config, parent)
+        self._config_manager = config_manager
         self._worker: Optional[ExtractWorker] = None
         self._task_running = False
 
@@ -377,14 +388,38 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
         self._worker.finished.connect(self._on_worker_finished)
         self._worker.start()
 
-    def _on_done(self, outp: str) -> None:
+    def _maybe_show_unparseable_friendly_hint(
+        self,
+        *,
+        unparseable_count: int = 0,
+        extract_failed: bool = False,
+    ) -> None:
+        global _UNPARSEABLE_SUPPORT_DIALOG_SHOWN_THIS_SESSION
+        if not extract_failed and unparseable_count <= 0:
+            return
+        if is_unparseable_hint_suppressed(self.config) or _UNPARSEABLE_SUPPORT_DIALOG_SHOWN_THIS_SESSION:
+            return
+        _UNPARSEABLE_SUPPORT_DIALOG_SHOWN_THIS_SESSION = True
+        dlg = UnparseableSampleHintDialog(
+            self,
+            self._config_manager,
+            unparseable_count=unparseable_count,
+            extract_failed=extract_failed,
+        )
+        dlg.open_settings_requested.connect(lambda: self.open_preferences_requested.emit(True))
+        dlg.exec_()
+        self.config = self._config_manager.get_config()
+
+    def _on_done(self, outp: str, unparseable_count: int = 0) -> None:
         self.output_edit.setText(outp)
         self._append_log(f"\n完成：{outp}")
+        self._maybe_show_unparseable_friendly_hint(unparseable_count=unparseable_count, extract_failed=False)
         QMessageBox.information(self, "完成", f"提取完成。\n输出：{outp}")
         self.finished.emit(outp)
 
     def _on_fail(self, err: str) -> None:
         self._append_log(f"\n失败：\n{err}")
+        self._maybe_show_unparseable_friendly_hint(extract_failed=True)
         QMessageBox.critical(self, "错误", "生成失败，请查看日志。")
 
     def _on_worker_finished(self) -> None:
