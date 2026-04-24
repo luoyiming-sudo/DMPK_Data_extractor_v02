@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QDragEnterEvent, QDragMoveEvent, QDropEvent
 from PyQt5.QtWidgets import (
-    QCheckBox,
     QFileDialog,
     QGroupBox,
+    QHBoxLayout,
     QInputDialog,
     QMessageBox,
     QPushButton,
@@ -21,6 +24,85 @@ from PyQt5.QtWidgets import (
 from pk_automation.gui.base_module_widget import BaseModuleWidget
 from pk_automation.gui.widgets.file_drop_zone import FileDropZone
 from pk_automation.gui.workers import ExtractWorker
+
+_BTN_REPORT_STYLE = """
+QPushButton {
+    background-color: #2196F3;
+    color: white;
+    font-weight: bold;
+    padding: 8px 14px;
+    border-radius: 4px;
+    border: none;
+}
+QPushButton:hover:enabled { background-color: #1976D2; }
+QPushButton:disabled { background-color: #90CAF9; color: #E3F2FD; }
+"""
+_BTN_WINNONLIN_STYLE = """
+QPushButton {
+    background-color: #4CAF50;
+    color: white;
+    font-weight: bold;
+    padding: 8px 14px;
+    border-radius: 4px;
+    border: none;
+}
+QPushButton:hover:enabled { background-color: #43A047; }
+QPushButton:disabled { background-color: #A5D6A7; color: #E8F5E9; }
+"""
+
+
+def guess_route_from_filename(path: str) -> Optional[str]:
+    """Infer IV/PO/SC/ID/IP from file stem (e.g. study_IV_params.xlsx, foo_PO.xls)."""
+    stem = Path(path).stem
+    patterns = [
+        re.compile(r"[_.\-\s](IV|PO|SC|ID|IP)(?=[_.\-\s]|$)", re.I),
+        re.compile(r"^(IV|PO|SC|ID|IP)(?=[_.\-\s]|$)", re.I),
+        re.compile(r"(?<=[_.\-\s])(IV|PO|SC|ID|IP)$", re.I),
+        re.compile(r"^(IV|PO|SC|ID|IP)$", re.I),
+    ]
+    for pat in patterns:
+        m = pat.search(stem)
+        if m:
+            return m.group(1).upper()
+    m = re.search(r"(?<![A-Za-z0-9])(IV|PO|SC|ID|IP)(?![A-Za-z0-9])", stem, re.I)
+    if m:
+        return m.group(1).upper()
+    return None
+
+
+class WinnonlinParamsDropTable(QTableWidget):
+    """WinNonlin file list with drag-and-drop of .xlsx / .xls."""
+
+    def __init__(self, host: "ConcentrationExtractionWidget") -> None:
+        super().__init__(0, 3, host)
+        self._host = host
+        self.setAcceptDrops(True)
+        self.setHorizontalHeaderLabels(["途径", "参数文件路径", "操作"])
+        self.horizontalHeader().setStretchLastSection(True)
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
+        if event.mimeData().hasUrls():
+            event.setDropAction(Qt.CopyAction)
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:
+        if event.mimeData().hasUrls():
+            event.setDropAction(Qt.CopyAction)
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dropEvent(self, event: QDropEvent) -> None:
+        paths: List[str] = []
+        for u in event.mimeData().urls():
+            p = u.toLocalFile()
+            if p and p.lower().endswith((".xlsx", ".xls")):
+                paths.append(p)
+        if paths:
+            self._host.import_winnonlin_parameter_paths(paths)
+        event.acceptProposedAction()
 
 
 class ConcentrationExtractionWidget(BaseModuleWidget):
@@ -51,27 +133,132 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
         self.output_edit = self._zone_output.path_edit
         layout.addWidget(self._zone_output)
 
-        self._params_group = QGroupBox("WinNonlin 参数文件")
+        self._params_group = QGroupBox("WinNonlin 参数文件（用于「For Report」宽表追加参数；「For WinNonlin」将忽略）")
         params_layout = QVBoxLayout(self._params_group)
-        self.params_table = QTableWidget(0, 3, self)
-        self.params_table.setHorizontalHeaderLabels(["途径", "参数文件路径", "操作"])
-        self.params_table.horizontalHeader().setStretchLastSection(True)
+        self.params_table = WinnonlinParamsDropTable(self)
         params_layout.addWidget(self.params_table)
-        add_route_btn = QPushButton("添加途径参数")
-        add_route_btn.clicked.connect(self._add_route_param)
-        params_layout.addWidget(add_route_btn)
+
+        btn_row = QHBoxLayout()
+        add_files_btn = QPushButton("添加参数文件")
+        add_files_btn.clicked.connect(self._add_winnonlin_param_files)
+        clear_btn = QPushButton("清空全部")
+        clear_btn.clicked.connect(self._clear_winnonlin_params)
+        btn_row.addWidget(add_files_btn)
+        btn_row.addWidget(clear_btn)
+        btn_row.addStretch(1)
+        params_layout.addLayout(btn_row)
         layout.addWidget(self._params_group)
 
-        self.output_long_check = QCheckBox("输出长格式（适用于WinNonlin）")
-        layout.addWidget(self.output_long_check)
+        extract_row = QHBoxLayout()
+        extract_row.setSpacing(12)
+        self.btn_extract_report = QPushButton("提取（For Report）")
+        self.btn_extract_report.setToolTip(
+            "生成宽表：时间点 × 动物，含 Mean / SD / CV%。\n"
+            "若已添加 WinNonlin 参数文件，会将 PK 参数追加到各途径浓度表下方，便于写入报告。"
+        )
+        self.btn_extract_report.setStyleSheet(_BTN_REPORT_STYLE)
+        self.btn_extract_report.clicked.connect(lambda: self._start_extract("wide", use_winnonlin_params=True))
 
-        self.start_btn = QPushButton("开始提取")
-        self.start_btn.clicked.connect(self._start_extract)
-        layout.addWidget(self.start_btn)
+        self.btn_extract_winnonlin = QPushButton("提取（For WinNonlin）")
+        self.btn_extract_winnonlin.setToolTip(
+            "生成长表：每行一个浓度观测，含动物、时间、途径、组织等，\n"
+            "可直接作为 Phoenix WinNonlin 等软件的输入。\n"
+            "此模式不读取 WinNonlin 参数文件，也不生成宽表。"
+        )
+        self.btn_extract_winnonlin.setStyleSheet(_BTN_WINNONLIN_STYLE)
+        self.btn_extract_winnonlin.clicked.connect(lambda: self._start_extract("long", use_winnonlin_params=False))
+
+        extract_row.addWidget(self.btn_extract_report, 1)
+        extract_row.addWidget(self.btn_extract_winnonlin, 1)
+        layout.addLayout(extract_row)
 
         self.log_text = QTextEdit()
         self.log_text.setReadOnly(True)
         layout.addWidget(self.log_text, stretch=1)
+
+    def _set_extract_buttons_enabled(self, enabled: bool) -> None:
+        self.btn_extract_report.setEnabled(enabled)
+        self.btn_extract_winnonlin.setEnabled(enabled)
+
+    @staticmethod
+    def _norm_path(p: str) -> str:
+        try:
+            return str(Path(p).resolve())
+        except OSError:
+            return str(Path(p))
+
+    def _prompt_route_choice(self, basename: str) -> Optional[str]:
+        presets = ["IV", "PO", "SC", "ID", "IP"]
+        choice, ok = QInputDialog.getItem(
+            self,
+            "选择给药途径",
+            f"无法从文件名识别途径（{basename}）。请选择或输入：",
+            presets,
+            0,
+            True,
+        )
+        if not ok:
+            return None
+        s = str(choice).strip().upper()
+        return s or None
+
+    def _add_or_replace_param_row(self, route: str, path: str) -> str:
+        """Returns 'added', 'replaced', or 'skipped'."""
+        route = route.strip().upper()
+        np = self._norm_path(path)
+        for row in range(self.params_table.rowCount()):
+            r_item = self.params_table.item(row, 0)
+            p_item = self.params_table.item(row, 1)
+            if not r_item or not p_item:
+                continue
+            if r_item.text().strip().upper() == route and self._norm_path(p_item.text()) == np:
+                return "skipped"
+        for row in range(self.params_table.rowCount()):
+            r_item = self.params_table.item(row, 0)
+            if r_item and r_item.text().strip().upper() == route:
+                self.params_table.setItem(row, 1, QTableWidgetItem(np))
+                return "replaced"
+        row = self.params_table.rowCount()
+        self.params_table.insertRow(row)
+        self.params_table.setItem(row, 0, QTableWidgetItem(route))
+        self.params_table.setItem(row, 1, QTableWidgetItem(np))
+        del_btn = QPushButton("删除")
+        del_btn.clicked.connect(self._remove_route_row_from_sender)
+        self.params_table.setCellWidget(row, 2, del_btn)
+        return "added"
+
+    def import_winnonlin_parameter_paths(self, paths: List[str]) -> None:
+        stats = {"added": 0, "replaced": 0, "skipped": 0}
+        for raw in paths:
+            p = raw.strip()
+            if not p.lower().endswith((".xlsx", ".xls")):
+                continue
+            route = guess_route_from_filename(p)
+            if not route:
+                route = self._prompt_route_choice(Path(p).name)
+                if not route:
+                    continue
+            status = self._add_or_replace_param_row(route, p)
+            stats[status] += 1
+        if any(stats.values()):
+            self._append_log(
+                "WinNonlin 参数文件："
+                f"新增 {stats['added']}，替换 {stats['replaced']}，跳过重复 {stats['skipped']}。"
+            )
+
+    def _add_winnonlin_param_files(self) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(
+            self,
+            "选择 WinNonlin 参数文件（可多选）",
+            "",
+            "Excel (*.xlsx *.xls);;所有文件 (*.*)",
+        )
+        if paths:
+            self.import_winnonlin_parameter_paths(list(paths))
+
+    def _clear_winnonlin_params(self) -> None:
+        self.params_table.setRowCount(0)
+        self._append_log("已清空全部 WinNonlin 参数文件。")
 
     def get_tab_title(self) -> str:
         return "浓度提取"
@@ -109,7 +296,7 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
             self._worker.wait(5000)
         self._worker = None
         self._task_running = False
-        self.start_btn.setEnabled(True)
+        self._set_extract_buttons_enabled(True)
 
     def _append_log(self, msg: str) -> None:
         self.log_text.append(msg)
@@ -139,33 +326,6 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
                 p += ".xlsx"
             self.output_edit.setText(p)
 
-    def _choose_winnonlin_file(self) -> Optional[str]:
-        p, _ = QFileDialog.getOpenFileName(
-            self,
-            "WinNonlin 参数文件",
-            "",
-            "Excel (*.xlsx *.xls);;所有文件 (*.*)",
-        )
-        return p or None
-
-    def _add_route_param(self) -> None:
-        route, ok = QInputDialog.getText(self, "输入途径", "请输入给药途径（如 IV/PO/SC/ID）:")
-        if not ok:
-            return
-        route = route.strip().upper()
-        if not route:
-            return
-        selected = self._choose_winnonlin_file()
-        if not selected:
-            return
-        row = self.params_table.rowCount()
-        self.params_table.insertRow(row)
-        self.params_table.setItem(row, 0, QTableWidgetItem(route))
-        self.params_table.setItem(row, 1, QTableWidgetItem(selected))
-        del_btn = QPushButton("删除")
-        del_btn.clicked.connect(self._remove_route_row_from_sender)
-        self.params_table.setCellWidget(row, 2, del_btn)
-
     def _remove_route_row_from_sender(self) -> None:
         sender = self.sender()
         if sender is None:
@@ -175,7 +335,7 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
                 self.params_table.removeRow(row)
                 return
 
-    def _start_extract(self) -> None:
+    def _start_extract(self, output_format: str, use_winnonlin_params: bool) -> None:
         if self._task_running:
             QMessageBox.warning(self, "提示", "任务正在进行中，请等待完成后再开始。")
             return
@@ -187,18 +347,23 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
         if not outp:
             outp = str(Path(inp).with_name("PK_Data_Extracted.xlsx"))
             self.output_edit.setText(outp)
-        self.start_btn.setEnabled(False)
+
+        params_by_route: Dict[str, str] = {}
+        if use_winnonlin_params:
+            for row in range(self.params_table.rowCount()):
+                route_item = self.params_table.item(row, 0)
+                path_item = self.params_table.item(row, 1)
+                route = route_item.text().strip().upper() if route_item else ""
+                fpath = path_item.text().strip() if path_item else ""
+                if route and fpath:
+                    params_by_route[route] = fpath
+
+        mode_label = "宽表（For Report）" if output_format == "wide" else "长表（For WinNonlin）"
+        self._set_extract_buttons_enabled(False)
         self._task_running = True
         self.log_text.clear()
-        params_by_route: Dict[str, str] = {}
-        for row in range(self.params_table.rowCount()):
-            route_item = self.params_table.item(row, 0)
-            path_item = self.params_table.item(row, 1)
-            route = route_item.text().strip().upper() if route_item else ""
-            fpath = path_item.text().strip() if path_item else ""
-            if route and fpath:
-                params_by_route[route] = fpath
-        output_format = "long" if self.output_long_check.isChecked() else "wide"
+        self._append_log(f"======== 开始提取 | 输出格式: {output_format}（{mode_label}） ========")
+
         self._worker = ExtractWorker(
             inp=inp,
             outp=outp,
@@ -224,5 +389,5 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
 
     def _on_worker_finished(self) -> None:
         self._task_running = False
-        self.start_btn.setEnabled(True)
+        self._set_extract_buttons_enabled(True)
         self._worker = None

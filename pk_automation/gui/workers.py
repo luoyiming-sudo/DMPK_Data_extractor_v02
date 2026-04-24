@@ -1,8 +1,9 @@
-"""Background worker calling ``extractor.extract_pk_data``."""
+"""Background worker calling ``pk_automation.extraction.extract_pk_data``."""
 
 from __future__ import annotations
 
 import traceback
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from PyQt5.QtCore import QThread, pyqtSignal
@@ -30,9 +31,13 @@ class ExtractWorker(QThread):
 
     def run(self) -> None:
         try:
-            import extractor
+            from pk_automation.extraction import extract_pk_data
 
-            final_out = extractor.extract_pk_data(
+            outp = str(self.outp or "").strip()
+            if outp:
+                Path(self.outp).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
+
+            final_out = extract_pk_data(
                 self.inp,
                 self.outp,
                 config=self.config,

@@ -10,6 +10,8 @@ from typing import Any, Dict, Optional
 
 from PyQt5.QtCore import QObject, pyqtSignal
 
+from pk_automation.winnonlin_params import DEFAULT_IV_PARAM_STRINGS, DEFAULT_NON_IV_PARAM_STRINGS
+
 
 DEFAULT_CONFIG: Dict[str, Any] = {
     "tool_name": "PK Data Extractor",
@@ -23,33 +25,25 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "animal_id_mapping": {},
     "naming": {
         "separator": "_",
-        "field_order": ["compound", "route", "time", "animal", "tissue"],
+        "field_order": ["compound", "route", "time", "tissue", "animal"],
         "time_suffix": "h",
         "tissue_default": "plasma",
+        "dilution_repeat_patterns": [
+            r"(?i)-d/\d+$",
+            r"(?i)-dilute\d+$",
+            r"(?i)-dilution\d+$",
+        ],
+        "repeat_suffix_patterns": [
+            r"(?i)-R$",
+            r"(?i)-rep$",
+            r"(?i)-repeat$",
+        ],
+        "retest_conc_rtol": 1e-5,
+        "retest_conc_atol": 0.0,
     },
     "pk_params_display": {
-        "IV": {
-            "params": [
-                "AUC0-last (h·(ng/mL))",
-                "AUC0-inf (h·(ng/mL))",
-                "Vss (mL/kg)",
-                "CL (mL/hr/kg)",
-                "MRT0-last (h)",
-                "MRT0-inf (h)",
-                "t1/2 (h)",
-            ]
-        },
-        "PO": {
-            "params": [
-                "Cmax (ng/mL)",
-                "Tmax (h)",
-                "AUC0-last (h·(ng/mL))",
-                "AUC0-inf (h·(ng/mL))",
-                "MRT0-last (h)",
-                "MRT0-inf (h)",
-                "t1/2 (h)",
-            ]
-        },
+        "IV": {"params": list(DEFAULT_IV_PARAM_STRINGS)},
+        "PO": {"params": list(DEFAULT_NON_IV_PARAM_STRINGS)},
     },
     "bql_handling": "keep_text",
     "params_sheet_name": "Final Parameters",

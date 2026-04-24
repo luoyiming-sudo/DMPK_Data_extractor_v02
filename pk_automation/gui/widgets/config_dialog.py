@@ -24,6 +24,7 @@ from PyQt5.QtWidgets import (
 )
 
 from pk_automation.config_manager import DEFAULT_CONFIG, ConfigManager
+from pk_automation.winnonlin_params import get_route_param_template
 
 
 class ConfigDialog(QDialog):
@@ -194,8 +195,10 @@ class ConfigDialog(QDialog):
             return
         if not any(self.route_list.item(i).text() == route for i in range(self.route_list.count())):
             self.route_list.addItem(route)
-        self._cfg.setdefault("pk_params_display", {}).setdefault(route, {"params": []})
+        tmpl = get_route_param_template(route)
+        self._cfg.setdefault("pk_params_display", {}).setdefault(route, {})["params"] = list(tmpl)
         self.route_list.setCurrentRow(self.route_list.count() - 1)
+        self._on_route_changed(route)
 
     def _delete_route(self) -> None:
         item = self.route_list.currentItem()
@@ -245,7 +248,7 @@ class ConfigDialog(QDialog):
         if not self.route_list.currentItem():
             return
         route = self.route_list.currentItem().text()
-        defaults = DEFAULT_CONFIG.get("pk_params_display", {}).get(route, {}).get("params", [])
+        defaults = get_route_param_template(route)
         self._cfg.setdefault("pk_params_display", {}).setdefault(route, {})["params"] = list(defaults)
         self._on_route_changed(route)
 

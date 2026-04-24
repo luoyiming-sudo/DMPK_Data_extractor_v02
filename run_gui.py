@@ -1,4 +1,4 @@
-from extractor import run_gui
+from pk_automation.cli import run_gui
 
 
 
