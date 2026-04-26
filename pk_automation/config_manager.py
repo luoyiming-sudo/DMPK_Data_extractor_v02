@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional
 
 from PyQt5.QtCore import QObject, pyqtSignal
 
+from pk_automation.release_metadata import CONTACT_EMAIL, FOOTER_PLAIN_TEXT, OUTPUT_FILE_FOOTER_LINE
 from pk_automation.winnonlin_params import DEFAULT_IV_PARAM_STRINGS, DEFAULT_NON_IV_PARAM_STRINGS
 
 
@@ -18,11 +19,11 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "tool_name": "PK Data Extractor",
     "version": "1.0.0",
     "update_date": "2026-04-13",
-    "author": "张三",
-    "email": "zhangsan@example.com",
-    "wechat": "zhangsan_pk",
-    "footer_text": "问题反馈 / 需求建议 -> zhangsan@example.com",
-    "output_comment": "本报告由PK Data Extractor v1.0.0生成，如有疑问请联系 zhangsan@example.com",
+    "author": "",
+    "email": CONTACT_EMAIL,
+    "wechat": "",
+    "footer_text": FOOTER_PLAIN_TEXT,
+    "output_comment": OUTPUT_FILE_FOOTER_LINE,
     "animal_id_mapping": {},
     "naming": {
         "separator": "_",
@@ -99,9 +100,9 @@ class ConfigManager(QObject):
         return self._config_path
 
     def load_config(self) -> Dict[str, Any]:
+        """从磁盘加载配置；若无文件或损坏则仅使用内存默认，不自动创建/覆盖 config.json。"""
         if not self._config_path.exists():
             self._config = copy.deepcopy(DEFAULT_CONFIG)
-            self.save_config(self._config, emit_signal=False)
             return self.get_config()
         try:
             data = json.loads(self._config_path.read_text(encoding="utf-8-sig"))
@@ -110,7 +111,6 @@ class ConfigManager(QObject):
             self._config = _deep_merge(data, DEFAULT_CONFIG)
         except Exception:
             self._config = copy.deepcopy(DEFAULT_CONFIG)
-            self.save_config(self._config, emit_signal=False)
         return self.get_config()
 
     def save_config(self, config: Optional[Dict[str, Any]] = None, emit_signal: bool = True) -> None:

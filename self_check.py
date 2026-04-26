@@ -58,6 +58,15 @@ def test_sample_name_parsing() -> None:
         _fail(f"稀释复测应提高 repeat_tier: {r2}")
     print(f"    稀释后缀 {s2!r} -> animal={r2.get('animal')}, repeat_tier={r2.get('repeat_tier')}")
 
+    # 稀释写在整串末尾（任一段）：compound_route_time_animal_tissue
+    naming_tail = copy.deepcopy(naming)
+    naming_tail["field_order"] = ["compound", "route", "time", "animal", "tissue"]
+    s2b = "Drug_PO_24h_Rat3_plasma-d/2"
+    r2b = parse_sample_name(s2b, {**cfg, "naming": naming_tail})
+    if r2b.get("tissue") != "plasma" or r2b.get("animal") != "Rat3":
+        _fail(f"整串末尾稀释应剥离: {s2b!r} -> {r2b}")
+    print(f"    末尾稀释 {s2b!r} -> tissue={r2b.get('tissue')}, animal={r2b.get('animal')}")
+
     # 时间点字段内含空格：24 h
     s3 = "Drug_PO_24 h_plasma_M1"
     r3 = parse_sample_name(s3, cfg)

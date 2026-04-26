@@ -23,6 +23,43 @@ def _compile_patterns(raw_list: Any) -> List[re.Pattern]:
     return out
 
 
+def _dilution_patterns(naming: Dict[str, Any]) -> List[re.Pattern]:
+    return _compile_patterns(
+        naming.get(
+            "dilution_repeat_patterns",
+            [
+                r"(?i)-d/\d+$",
+                r"(?i)-dilute\d+$",
+                r"(?i)-dilution\d+$",
+            ],
+        )
+    )
+
+
+def strip_trailing_dilution_from_sample_name(s: str, naming: Dict[str, Any]) -> Tuple[str, int]:
+    """Remove dilution repeat suffixes from the end of the full sample name (any field_order).
+
+    Returns (stripped_name, repeat tier bump: TIER_DILUTION_REPEAT or TIER_ORIGINAL).
+    """
+    s = str(s).strip()
+    if not s:
+        return s, TIER_ORIGINAL
+    tier = TIER_ORIGINAL
+    dil_pats = _dilution_patterns(naming)
+    while True:
+        progressed = False
+        for pat in dil_pats:
+            m = pat.search(s)
+            if m:
+                s = s[: m.start()].rstrip("-_").strip()
+                tier = max(tier, TIER_DILUTION_REPEAT)
+                progressed = True
+                break
+        if not progressed:
+            break
+    return s, tier
+
+
 def clean_animal_suffixes(animal_raw: str, naming: Dict[str, Any]) -> Tuple[str, int]:
     """
     Strip dilution / repeat markers from the animal token; return (clean_id, repeat_tier).
@@ -34,16 +71,7 @@ def clean_animal_suffixes(animal_raw: str, naming: Dict[str, Any]) -> Tuple[str,
         return s, TIER_ORIGINAL
 
     tier = TIER_ORIGINAL
-    dil_pats = _compile_patterns(
-        naming.get(
-            "dilution_repeat_patterns",
-            [
-                r"(?i)-d/\d+$",
-                r"(?i)-dilute\d+$",
-                r"(?i)-dilution\d+$",
-            ],
-        )
-    )
+    dil_pats = _dilution_patterns(naming)
     rep_pats = _compile_patterns(
         naming.get(
             "repeat_suffix_patterns",
@@ -133,6 +161,16 @@ def _parse_sample_name_legacy(name: Any, naming: Optional[Dict[str, Any]] = None
     }
 
 
+def _merge_repeat_tier(result: Dict[str, Any], extra_tier: int) -> Dict[str, Any]:
+    if not result or extra_tier <= TIER_ORIGINAL:
+        return result
+    prev = int(result.get("repeat_tier", TIER_ORIGINAL))
+    if extra_tier > prev:
+        result = dict(result)
+        result["repeat_tier"] = extra_tier
+    return result
+
+
 def parse_sample_name(name: Any, config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     if name is None:
         return {}
@@ -141,13 +179,14 @@ def parse_sample_name(name: Any, config: Optional[Dict[str, Any]] = None) -> Dic
         return {}
 
     naming = (config or {}).get("naming", {}) if isinstance((config or {}).get("naming"), dict) else {}
+    s, tier_full = strip_trailing_dilution_from_sample_name(s, naming)
     sep = str(naming.get("separator", "_"))
     order = naming.get("field_order", ["compound", "route", "time", "tissue", "animal"])
     time_suffix = str(naming.get("time_suffix", "h"))
     default_tissue = str(naming.get("tissue_default", "plasma")).strip() or "plasma"
 
     if not isinstance(order, list) or not order:
-        return _parse_sample_name_legacy(name, naming)
+        return _merge_repeat_tier(_parse_sample_name_legacy(s, naming), tier_full)
 
     parts = [p.strip() for p in s.split(sep)] if sep else [s]
     if len(parts) == len(order):
@@ -161,8 +200,9 @@ def parse_sample_name(name: Any, config: Optional[Dict[str, Any]] = None) -> Dic
             try:
                 time_val = float(str(time_raw).strip())
             except ValueError:
-                return _parse_sample_name_legacy(name, naming)
+                return _merge_repeat_tier(_parse_sample_name_legacy(s, naming), tier_full)
             animal_clean, tier = clean_animal_suffixes(animal_raw, naming)
+            tier = max(tier, tier_full)
             tissue = str(parsed.get("tissue", "")).strip() or default_tissue
             return {
                 "compound": str(parsed.get("compound", "")).strip(),
@@ -173,4 +213,4 @@ def parse_sample_name(name: Any, config: Optional[Dict[str, Any]] = None) -> Dic
                 "source": "config",
                 "repeat_tier": tier,
             }
-    return _parse_sample_name_legacy(name, naming)
+    return _merge_repeat_tier(_parse_sample_name_legacy(s, naming), tier_full)

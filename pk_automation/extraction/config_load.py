@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -13,9 +14,7 @@ def load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
     if config_path:
         cfg_path = Path(config_path)
         if not cfg_path.exists():
-            cfg_path.parent.mkdir(parents=True, exist_ok=True)
-            cfg_path.write_text(json.dumps(DEFAULT_CONFIG, ensure_ascii=False, indent=2), encoding="utf-8")
-            return dict(DEFAULT_CONFIG)
+            return copy.deepcopy(DEFAULT_CONFIG)
         data = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
         if not isinstance(data, dict):
             return dict(DEFAULT_CONFIG)
