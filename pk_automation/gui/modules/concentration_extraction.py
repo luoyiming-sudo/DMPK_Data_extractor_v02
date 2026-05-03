@@ -6,9 +6,9 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtGui import QDragEnterEvent, QDragMoveEvent, QDropEvent
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QDragEnterEvent, QDragMoveEvent, QDropEvent
+from PySide6.QtWidgets import (
     QFileDialog,
     QGroupBox,
     QHBoxLayout,
@@ -114,7 +114,7 @@ _UNPARSEABLE_SUPPORT_DIALOG_SHOWN_THIS_SESSION = False
 class ConcentrationExtractionWidget(BaseModuleWidget):
     """浓度提取页；解析失败时可引导打开专业版说明或配置。"""
 
-    open_preferences_requested = pyqtSignal(bool)
+    open_preferences_requested = Signal(bool)
 
     def __init__(self, config: Dict[str, Any], config_manager: ConfigManager, parent=None) -> None:
         super().__init__(config, parent)
@@ -125,8 +125,8 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
         layout = QVBoxLayout(self)
 
         self._zone_input = FileDropZone(
-            "输入文件（质谱 Raw Data Excel）",
-            "拖入或选择 .xlsx / .xls 输入文件",
+            "输入文件（质谱 Raw Data Excel，可选）",
+            "拖入或选择 .xlsx / .xls；仅整理 WinNonlin 参数时可留空",
             (".xlsx", ".xls"),
             self._pick_input,
             parent=self,
@@ -144,7 +144,10 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
         self.output_edit = self._zone_output.path_edit
         layout.addWidget(self._zone_output)
 
-        self._params_group = QGroupBox("WinNonlin 参数文件（用于「For Report」宽表追加参数；「For WinNonlin」将忽略）")
+        self._params_group = QGroupBox(
+            "WinNonlin 参数文件（有 Raw Data 时用于「For Report」追加参数；"
+            "仅参数模式：不选 Raw Data、只添加此处文件即可整理参数表）"
+        )
         params_layout = QVBoxLayout(self._params_group)
         self.params_table = WinnonlinParamsDropTable(self)
         params_layout.addWidget(self.params_table)
@@ -165,19 +168,21 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
         self.btn_extract_report = QPushButton("提取（For Report）")
         self.btn_extract_report.setToolTip(
             "生成宽表：时间点 × 动物，含 Mean / SD / CV%。\n"
-            "若已添加 WinNonlin 参数文件，会将 PK 参数追加到各途径浓度表下方，便于写入报告。"
+            "若已添加 WinNonlin 参数文件，会将 PK 参数追加到各途径浓度表下方，便于写入报告。\n"
+            "未选择 Raw Data、仅添加参数文件时：自动进入「仅参数」模式，输出与报告中参数区块相同版式的汇总表。"
         )
         self.btn_extract_report.setStyleSheet(_BTN_REPORT_STYLE)
-        self.btn_extract_report.clicked.connect(lambda: self._start_extract("wide", use_winnonlin_params=True))
+        self.btn_extract_report.clicked.connect(lambda: self._start_extract("wide"))
 
         self.btn_extract_winnonlin = QPushButton("提取（For WinNonlin）")
         self.btn_extract_winnonlin.setToolTip(
             "生成长表：每行一个浓度观测，含动物、时间、途径、组织等，\n"
-            "可直接作为 Phoenix WinNonlin 等软件的输入。\n"
-            "此模式不读取 WinNonlin 参数文件，也不生成宽表。"
+            "按给药途径分工作表写入同一 Excel；可直接作为 Phoenix WinNonlin 等软件的输入。\n"
+            "此模式不读取 WinNonlin 参数文件，也不生成宽表。\n"
+            "若未选择 Raw Data，请点击「提取（For Report）」进入仅参数模式。"
         )
         self.btn_extract_winnonlin.setStyleSheet(_BTN_WINNONLIN_STYLE)
-        self.btn_extract_winnonlin.clicked.connect(lambda: self._start_extract("long", use_winnonlin_params=False))
+        self.btn_extract_winnonlin.clicked.connect(lambda: self._start_extract("long"))
 
         extract_row.addWidget(self.btn_extract_report, 1)
         extract_row.addWidget(self.btn_extract_winnonlin, 1)
@@ -287,10 +292,10 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
             self,
             "确认关闭",
             "当前有提取任务正在运行，确定要关闭吗？",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
         )
-        if ret != QMessageBox.Yes:
+        if ret != QMessageBox.StandardButton.Yes:
             return False
         self._force_stop_worker()
         return True
@@ -346,30 +351,44 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
                 self.params_table.removeRow(row)
                 return
 
-    def _start_extract(self, output_format: str, use_winnonlin_params: bool) -> None:
+    def _start_extract(self, output_format: str) -> None:
         if self._task_running:
             QMessageBox.warning(self, "提示", "任务正在进行中，请等待完成后再开始。")
             return
         inp = self.input_edit.text().strip()
         outp = self.output_edit.text().strip()
-        if not inp:
-            QMessageBox.warning(self, "提示", "请先选择输入文件。")
-            return
-        if not outp:
-            outp = str(Path(inp).with_name("PK_Data_Extracted.xlsx"))
-            self.output_edit.setText(outp)
 
         params_by_route: Dict[str, str] = {}
-        if use_winnonlin_params:
-            for row in range(self.params_table.rowCount()):
-                route_item = self.params_table.item(row, 0)
-                path_item = self.params_table.item(row, 1)
-                route = route_item.text().strip().upper() if route_item else ""
-                fpath = path_item.text().strip() if path_item else ""
-                if route and fpath:
-                    params_by_route[route] = fpath
+        for row in range(self.params_table.rowCount()):
+            route_item = self.params_table.item(row, 0)
+            path_item = self.params_table.item(row, 1)
+            route = route_item.text().strip().upper() if route_item else ""
+            fpath = path_item.text().strip() if path_item else ""
+            if route and fpath:
+                params_by_route[route] = fpath
 
-        mode_label = "宽表（For Report）" if output_format == "wide" else "长表（For WinNonlin）"
+        params_only = (not inp) and bool(params_by_route)
+        if not inp and not params_only:
+            QMessageBox.warning(
+                self,
+                "提示",
+                "请选择 Raw Data 输入文件，或在 WinNonlin 参数列表中至少添加一个参数文件"
+                "（无 Raw Data 时将自动进入「仅参数提取」模式）。",
+            )
+            return
+
+        if not outp:
+            if params_only:
+                first_p = Path(sorted(params_by_route.values())[0])
+                outp = str(first_p.with_name("WinNonlin_Params_Report.xlsx"))
+            else:
+                outp = str(Path(inp).with_name("PK_Data_Extracted.xlsx"))
+            self.output_edit.setText(outp)
+
+        if params_only:
+            mode_label = "仅 WinNonlin 参数汇总（无 Raw Data）"
+        else:
+            mode_label = "宽表（For Report）" if output_format == "wide" else "长表（For WinNonlin）"
         self._set_extract_buttons_enabled(False)
         self._task_running = True
         self.log_text.clear()
@@ -407,7 +426,7 @@ class ConcentrationExtractionWidget(BaseModuleWidget):
             extract_failed=extract_failed,
         )
         dlg.open_settings_requested.connect(lambda: self.open_preferences_requested.emit(True))
-        dlg.exec_()
+        dlg.exec()
         self.config = self._config_manager.get_config()
 
     def _on_done(self, outp: str, unparseable_count: int = 0) -> None:

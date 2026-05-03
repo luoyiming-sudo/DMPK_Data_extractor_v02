@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -23,10 +23,16 @@ from pk_automation.extraction.excel_columns import (
     select_raw_data_sheet,
 )
 from pk_automation.extraction.dedup_remarks import attach_retest_equal_conc_remarks
-from pk_automation.extraction.filenames import build_analyte_export_jobs
+from pk_automation.extraction.filenames import (
+    build_analyte_export_jobs,
+    first_nonempty_line_from_path_field,
+    normalize_output_stem_for_repeat,
+    sanitize_windows_filename_stem,
+)
 from pk_automation.extraction.logging_utils import LogFn, log_line
 from pk_automation.extraction.route_output import safe_sheet_name, write_route_block
 from pk_automation.extraction.sample_names import parse_sample_name
+from pk_automation.extraction.winnonlin import append_winnonlin_rows_to_table, parse_winnonlin_params
 
 _SUFFIX_REPORT = "_report"
 _SUFFIX_WINNONLIN = "_winnonlin"
@@ -244,12 +250,124 @@ def _write_pk_outputs_for_df(
             bql_mode=str((config or {}).get("bql_handling", "keep_text")).lower(),
             lloq_value=lloq_preset,
         )
+        used_long_sheets: Set[str] = set()
+        routes_long = sorted(
+            {str(r).strip() for r in long_df["Route"].dropna().unique() if str(r).strip()},
+            key=lambda x: (x.lower(), x),
+        )
         with pd.ExcelWriter(long_path, engine="openpyxl") as long_writer:
-            long_df.to_excel(long_writer, sheet_name="All_Data_Long", index=False)
-        log_line(logs, f"长表已保存: {long_path}", logger)
+            if not routes_long:
+                long_df.to_excel(
+                    long_writer,
+                    sheet_name=safe_sheet_name("Long_Data", used_long_sheets),
+                    index=False,
+                )
+            else:
+                for route in routes_long:
+                    sub = long_df[long_df["Route"].astype(str).str.strip() == route]
+                    sheet_nm = safe_sheet_name(route, used_long_sheets)
+                    sub.to_excel(long_writer, sheet_name=sheet_nm, index=False)
+        log_line(
+            logs,
+            f"长表已保存: {long_path}（{len(routes_long) or 1} 个工作表，按给药途径分表）",
+            logger,
+        )
         written.append(str(long_path))
 
     return written, bad
+
+
+def _extract_winnonlin_params_only_workbook(
+    *,
+    output_excel_path: str,
+    config: Dict[str, Any],
+    route_param_files: Dict[str, str],
+    fmt: str,
+    logger: LogFn,
+) -> Tuple[str, List[str], Path]:
+    """
+    Build a *report-style* workbook (one sheet per route) from WinNonlin Final Parameters only.
+
+    Returns ``(path_for_gui_statusbar, logs, log_path)``.
+    """
+    logs: List[str] = []
+    log_line(logs, "模式：仅 WinNonlin 参数提取（无 Raw Data、无浓度表、无样品名解析）。", logger)
+
+    if fmt == "long":
+        log_line(
+            logs,
+            "INFO: 未选择 Raw Data 时无法生成长表；已改为输出与「For Report」一致的参数汇总表（宽表样式）。",
+            logger,
+        )
+
+    keys_sorted = sorted(route_param_files.keys(), key=lambda x: str(x).upper())
+    first_param_path = Path(route_param_files[keys_sorted[0]]).expanduser()
+
+    first_out_line = first_nonempty_line_from_path_field(str(output_excel_path or ""))
+    raw_output_stem = ""
+    if first_out_line:
+        outp = Path(first_out_line).expanduser()
+        base_parent = outp.parent
+        raw_output_stem = outp.stem
+    else:
+        base_parent = first_param_path.parent
+        raw_output_stem = "WinNonlin_Params_Report"
+
+    base_parent.mkdir(parents=True, exist_ok=True)
+
+    user_stem = normalize_output_stem_for_repeat(raw_output_stem, None)
+    if not user_stem.strip():
+        user_stem = sanitize_windows_filename_stem(raw_output_stem) or "WinNonlin_Params_Report"
+
+    wide_path = base_parent / f"{user_stem}{_SUFFIX_REPORT}.xlsx"
+    used_sheets: Set[str] = set()
+
+    with pd.ExcelWriter(wide_path, engine="openpyxl") as writer:
+        for route in keys_sorted:
+            pth = route_param_files[route]
+            p_resolved = Path(str(pth).strip()).expanduser()
+            log_line(logs, f"读取 WinNonlin 参数：途径 {route} → {p_resolved}", logger)
+            by_animal = parse_winnonlin_params(
+                str(p_resolved),
+                str(route),
+                [],
+                logs,
+                logger,
+                config=config,
+                params_only=True,
+            )
+            animal_cols = sorted(by_animal.keys())
+            time_col = "Time (h)"
+            stat_cols = ["Mean", "SD", "CV%"]
+            note = "（仅 WinNonlin 参数汇总，无浓度数据）"
+            stub = pd.DataFrame(
+                [{time_col: note, **{c: "" for c in stat_cols}, **{ac: "" for ac in animal_cols}}]
+            )
+            table = append_winnonlin_rows_to_table(
+                stub,
+                str(route),
+                str(p_resolved),
+                logs,
+                logger,
+                config=config,
+                preparsed_by_animal=by_animal,
+            )
+            sheet_name = safe_sheet_name(f"Params_{route}", used_sheets)
+            pd.DataFrame([{"Route": f"Route: {route}"}]).to_excel(
+                writer, sheet_name=sheet_name, index=False, header=False, startrow=0
+            )
+            table.to_excel(writer, sheet_name=sheet_name, index=False, startrow=1)
+
+        pd.DataFrame([{"备注": OUTPUT_FILE_FOOTER_LINE}]).to_excel(
+            writer,
+            sheet_name=safe_sheet_name("备注", used_sheets),
+            index=False,
+        )
+
+    log_line(logs, f"仅参数提取完成。输出: {wide_path}", logger)
+    display_path = str(base_parent / f"{user_stem}.xlsx")
+    log_path = base_parent / f"{user_stem}_params_only.log.txt"
+    return display_path, logs, log_path
 
 
 def extract_pk_data(
@@ -282,25 +400,47 @@ def extract_pk_data(
         fmt = "wide"
 
     logs: List[str] = []
-    input_path = Path(input_excel_path)
+    route_param_files = resolve_params_by_route(params_by_route, winnonlin_iv_path, winnonlin_po_path)
+    inp_line = first_nonempty_line_from_path_field(str(input_excel_path or ""))
 
+    if not inp_line:
+        if route_param_files:
+            display_path, logs, log_path = _extract_winnonlin_params_only_workbook(
+                output_excel_path=str(output_excel_path or ""),
+                config=config or {},
+                route_param_files=dict(route_param_files),
+                fmt=fmt,
+                logger=logger,
+            )
+            log_line(logs, f"Log saved to: {log_path}", logger)
+            log_text = "\n".join(logs)
+            if log_text:
+                log_text = log_text + "\n" + OUTPUT_FILE_FOOTER_LINE
+            else:
+                log_text = OUTPUT_FILE_FOOTER_LINE
+            log_path.write_text(log_text, encoding="utf-8")
+            return display_path, 0
+        raise ValueError(
+            "请选择 Raw Data 输入文件，或在列表中至少添加一个 WinNonlin 参数文件以使用「仅参数提取」模式。"
+        )
+
+    input_path = Path(inp_line).expanduser()
     if not input_path.exists():
         raise FileNotFoundError(f"Input not found: {input_path}")
 
-    outp_str = str(output_excel_path or "").strip()
-    if outp_str:
-        outp = Path(output_excel_path).expanduser()
+    first_out_line = first_nonempty_line_from_path_field(str(output_excel_path or ""))
+    raw_output_stem = ""
+    if first_out_line:
+        outp = Path(first_out_line).expanduser()
         base_parent = outp.parent
-        user_stem = outp.stem
+        raw_output_stem = outp.stem
     else:
         base_parent = input_path.parent
-        user_stem = ""
     base_parent.mkdir(parents=True, exist_ok=True)
     log_path = base_parent / f"{input_path.stem}.log.txt"
 
     log_line(logs, f"Input file: {input_path}", logger)
 
-    route_param_files = resolve_params_by_route(params_by_route, winnonlin_iv_path, winnonlin_po_path)
     if fmt != "long":
         for r_key, pth in sorted(route_param_files.items()):
             log_line(logs, f"WinNonlin {r_key} params file: {Path(pth)}", logger)
@@ -376,6 +516,20 @@ def extract_pk_data(
             logger,
         )
 
+    analyte_uniq: Optional[List[str]] = None
+    if analyte_peak_col and analyte_peak_col in df.columns:
+        ap_ser = df[analyte_peak_col].astype(str).str.strip()
+        nonempty_ap = ap_ser.ne("") & ~ap_ser.str.lower().eq("nan")
+        if nonempty_ap.any():
+            analyte_uniq = sorted(ap_ser.loc[nonempty_ap].unique(), key=lambda x: str(x).lower())
+
+    if first_out_line:
+        user_stem = normalize_output_stem_for_repeat(raw_output_stem, analyte_uniq)
+        if not user_stem.strip():
+            user_stem = sanitize_windows_filename_stem(raw_output_stem) or "output"
+    else:
+        user_stem = ""
+
     jobs = build_analyte_export_jobs(df, analyte_peak_col, user_stem, logs, logger)
 
     log_line(
@@ -449,4 +603,6 @@ def extract_pk_data(
         log_text = OUTPUT_FILE_FOOTER_LINE
     log_path.write_text(log_text, encoding="utf-8")
 
-    return "\n".join(written_paths), unparseable_total
+    if first_out_line:
+        return str(base_parent / f"{user_stem}.xlsx"), unparseable_total
+    return written_paths[0], unparseable_total

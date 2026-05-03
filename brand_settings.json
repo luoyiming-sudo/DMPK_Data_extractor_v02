@@ -1,0 +1,13 @@
+{
+  "show_promotional_content": true,
+  "contact_email": "19521275503@163.com",
+  "wechat_id": "jiaoliu233",
+  "author_display_name": "职场小吏",
+  "version_label": "V02",
+  "update_date_display": "2026/4/19",
+  "neutral_build": {
+    "version_label": "V02",
+    "update_date_display": "2026/4/19",
+    "output_footer_line": "本报告由 PK Data Extractor 生成。"
+  }
+}

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Callable, Iterable, Tuple
 
-from PyQt5.QtCore import QPoint, QRect, Qt
-from PyQt5.QtGui import QCursor
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtGui import QCursor
+from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,

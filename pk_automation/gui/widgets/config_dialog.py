@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QComboBox,
@@ -53,11 +53,13 @@ class ConfigDialog(QDialog):
         self._tabs.addTab(self._build_misc_tab(), "其他选项")
 
         buttons = QDialogButtonBox(
-            QDialogButtonBox.Save | QDialogButtonBox.Cancel | QDialogButtonBox.RestoreDefaults
+            QDialogButtonBox.StandardButton.Save
+            | QDialogButtonBox.StandardButton.Cancel
+            | QDialogButtonBox.StandardButton.RestoreDefaults
         )
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
-        buttons.button(QDialogButtonBox.RestoreDefaults).clicked.connect(self._restore_defaults)
+        buttons.button(QDialogButtonBox.StandardButton.RestoreDefaults).clicked.connect(self._restore_defaults)
 
         layout = QVBoxLayout(self)
         layout.addWidget(self._tabs)
@@ -70,7 +72,7 @@ class ConfigDialog(QDialog):
         self.time_suffix_edit = QLineEdit()
         self.default_tissue_edit = QLineEdit()
         self.field_order_list = QListWidget()
-        self.field_order_list.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.field_order_list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         up_btn = QPushButton("上移")
         down_btn = QPushButton("下移")
         up_btn.clicked.connect(lambda: self._move_list_item(self.field_order_list, -1))

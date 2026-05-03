@@ -2,7 +2,7 @@
 <html>
   <head>
     <meta charset="UTF-8">
-    <title>modulegraph cross reference for pyi_rth_inspect.py, pyi_rth_multiprocessing.py, pyi_rth_pkgutil.py, pyi_rth_pyqt5.py, run_gui.py</title>
+    <title>modulegraph cross reference for pyi_rth_inspect.py, pyi_rth_multiprocessing.py, pyi_rth_pkgutil.py, pyi_rth_pyside6.py, run_gui.py</title>
     <style>
       .node { padding: 0.5em 0 0.5em; border-top: thin grey dotted; }
       .moduletype { font: smaller italic }
@@ -11,7 +11,7 @@
     </style>
   </head>
   <body>
-    <h1>modulegraph cross reference for pyi_rth_inspect.py, pyi_rth_multiprocessing.py, pyi_rth_pkgutil.py, pyi_rth_pyqt5.py, run_gui.py</h1>
+    <h1>modulegraph cross reference for pyi_rth_inspect.py, pyi_rth_multiprocessing.py, pyi_rth_pkgutil.py, pyi_rth_pyside6.py, run_gui.py</h1>
 
 <div class="node">
   <a name="pyi_rth_inspect.py"></a>
@@ -69,8 +69,8 @@ imported by:
 </div>
 
 <div class="node">
-  <a name="pyi_rth_pyqt5.py"></a>
-  <a target="code" href="///C:/Data%20Extractor/venv/Lib/site-packages/PyInstaller/hooks/rthooks/pyi_rth_pyqt5.py" type="text/plain"><tt>pyi_rth_pyqt5.py</tt></a>
+  <a name="pyi_rth_pyside6.py"></a>
+  <a target="code" href="///C:/Data%20Extractor/venv/Lib/site-packages/PyInstaller/hooks/rthooks/pyi_rth_pyside6.py" type="text/plain"><tt>pyi_rth_pyside6.py</tt></a>
 <span class="moduletype">Script</span>  <div class="import">
 imports:
     <a href="#_pyi_rth_utils">_pyi_rth_utils</a>
@@ -92,7 +92,9 @@ imported by:
   <a target="code" href="///C:/Data%20Extractor/run_gui.py" type="text/plain"><tt>run_gui.py</tt></a>
 <span class="moduletype">Script</span>  <div class="import">
 imports:
-    <a href="#PyQt5.sip">PyQt5.sip</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#_collections_abc">_collections_abc</a>
  &#8226;   <a href="#_weakrefset">_weakrefset</a>
  &#8226;   <a href="#abc">abc</a>
@@ -233,6 +235,7 @@ imports:
  &#8226;   <a href="#openpyxl.cell._writer">openpyxl.cell._writer</a>
  &#8226;   <a href="#operator">operator</a>
  &#8226;   <a href="#os">os</a>
+ &#8226;   <a href="#pk_automation._branding_generated">pk_automation._branding_generated</a>
  &#8226;   <a href="#pk_automation.cli">pk_automation.cli</a>
  &#8226;   <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
  &#8226;   <a href="#pk_automation.extraction.bql_format">pk_automation.extraction.bql_format</a>
@@ -250,7 +253,7 @@ imports:
  &#8226;   <a href="#pyi_rth_inspect.py">pyi_rth_inspect.py</a>
  &#8226;   <a href="#pyi_rth_multiprocessing.py">pyi_rth_multiprocessing.py</a>
  &#8226;   <a href="#pyi_rth_pkgutil.py">pyi_rth_pkgutil.py</a>
- &#8226;   <a href="#pyi_rth_pyqt5.py">pyi_rth_pyqt5.py</a>
+ &#8226;   <a href="#pyi_rth_pyside6.py">pyi_rth_pyside6.py</a>
  &#8226;   <a href="#re">re</a>
  &#8226;   <a href="#re._casefix">re._casefix</a>
  &#8226;   <a href="#re._compiler">re._compiler</a>
@@ -286,7 +289,11 @@ imported by:
   <a target="code" href="" type="text/plain"><tt>'collections.abc'</tt></a>
 <span class="moduletype">MissingModule</span>  <div class="import">
 imported by:
-    <a href="#asyncio.base_events">asyncio.base_events</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtNetwork">PySide6.QtNetwork</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
+ &#8226;   <a href="#asyncio.base_events">asyncio.base_events</a>
  &#8226;   <a href="#asyncio.coroutines">asyncio.coroutines</a>
  &#8226;   <a href="#http.client">http.client</a>
  &#8226;   <a href="#importlib.resources.readers">importlib.resources.readers</a>
@@ -885,46 +892,55 @@ imported by:
 </div>
 
 <div class="node">
-  <a name="PyQt5"></a>
-  <a target="code" href="///C:/Data%20Extractor/venv/Lib/site-packages/PyQt5/__init__.py" type="text/plain"><tt>PyQt5</tt></a>
+  <a name="PySide6"></a>
+  <a target="code" href="///C:/Data%20Extractor/venv/Lib/site-packages/PySide6/__init__.py" type="text/plain"><tt>PySide6</tt></a>
 <span class="moduletype">Package</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
- &#8226;   <a href="#PyQt5.sip">PyQt5.sip</a>
+    <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#PySide6.QtNetwork">PySide6.QtNetwork</a>
+ &#8226;   <a href="#PySide6.support.deprecated">PySide6.support.deprecated</a>
+ &#8226;   <a href="#inspect">inspect</a>
  &#8226;   <a href="#os">os</a>
- &#8226;   <a href="#pkgutil">pkgutil</a>
+ &#8226;   <a href="#pathlib">pathlib</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
+ &#8226;   <a href="#shiboken6.Shiboken">shiboken6.Shiboken</a>
  &#8226;   <a href="#sys">sys</a>
+ &#8226;   <a href="#types">types</a>
 
   </div>
   <div class="import">
 imported by:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
- &#8226;   <a href="#PyQt5.sip">PyQt5.sip</a>
+    <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtNetwork">PySide6.QtNetwork</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
+ &#8226;   <a href="#PySide6.support">PySide6.support</a>
 
   </div>
 
 </div>
 
 <div class="node">
-  <a name="PyQt5.QtCore"></a>
-  <tt>PyQt5.QtCore</tt> <span class="moduletype"><tt>C:\Data Extractor\venv\Lib\site-packages\PyQt5\QtCore.pyd</tt></span>  <div class="import">
+  <a name="PySide6.QtCore"></a>
+  <tt>PySide6.QtCore</tt> <span class="moduletype"><tt>C:\Data Extractor\venv\Lib\site-packages\PySide6\QtCore.pyd</tt></span>  <div class="import">
 imports:
-    <a href="#PyQt5">PyQt5</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
- &#8226;   <a href="#PyQt5.sip">PyQt5.sip</a>
- &#8226;   <a href="#datetime">datetime</a>
+    <a href="#'collections.abc'">'collections.abc'</a>
+ &#8226;   <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#PySide6.QtCore">PySide6.QtCore</a>
  &#8226;   <a href="#enum">enum</a>
+ &#8226;   <a href="#os">os</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
+ &#8226;   <a href="#shiboken6.Shiboken">shiboken6.Shiboken</a>
  &#8226;   <a href="#typing">typing</a>
 
   </div>
   <div class="import">
 imported by:
-    <a href="#PyQt5">PyQt5</a>
- &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtNetwork">PySide6.QtNetwork</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
  &#8226;   <a href="#pk_automation.gui.base_module_widget">pk_automation.gui.base_module_widget</a>
  &#8226;   <a href="#pk_automation.gui.main_window">pk_automation.gui.main_window</a>
@@ -933,50 +949,83 @@ imported by:
  &#8226;   <a href="#pk_automation.gui.widgets.file_drop_zone">pk_automation.gui.widgets.file_drop_zone</a>
  &#8226;   <a href="#pk_automation.gui.widgets.unparseable_hint_dialogs">pk_automation.gui.widgets.unparseable_hint_dialogs</a>
  &#8226;   <a href="#pk_automation.gui.workers">pk_automation.gui.workers</a>
+ &#8226;   <a href="#run_gui.py">run_gui.py</a>
 
   </div>
 
 </div>
 
 <div class="node">
-  <a name="PyQt5.QtGui"></a>
-  <tt>PyQt5.QtGui</tt> <span class="moduletype"><tt>C:\Data Extractor\venv\Lib\site-packages\PyQt5\QtGui.pyd</tt></span>  <div class="import">
+  <a name="PySide6.QtGui"></a>
+  <tt>PySide6.QtGui</tt> <span class="moduletype"><tt>C:\Data Extractor\venv\Lib\site-packages\PySide6\QtGui.pyd</tt></span>  <div class="import">
 imports:
-    <a href="#PyQt5">PyQt5</a>
- &#8226;   <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
- &#8226;   <a href="#PyQt5.sip">PyQt5.sip</a>
- &#8226;   <a href="#datetime">datetime</a>
+    <a href="#'collections.abc'">'collections.abc'</a>
+ &#8226;   <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#enum">enum</a>
+ &#8226;   <a href="#os">os</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
+ &#8226;   <a href="#shiboken6.Shiboken">shiboken6.Shiboken</a>
  &#8226;   <a href="#typing">typing</a>
 
   </div>
   <div class="import">
 imported by:
-    <a href="#PyQt5">PyQt5</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
+    <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
+ &#8226;   <a href="#pk_automation.gui.main_window">pk_automation.gui.main_window</a>
  &#8226;   <a href="#pk_automation.gui.modules.concentration_extraction">pk_automation.gui.modules.concentration_extraction</a>
  &#8226;   <a href="#pk_automation.gui.widgets.file_drop_zone">pk_automation.gui.widgets.file_drop_zone</a>
+ &#8226;   <a href="#run_gui.py">run_gui.py</a>
 
   </div>
 
 </div>
 
 <div class="node">
-  <a name="PyQt5.QtWidgets"></a>
-  <tt>PyQt5.QtWidgets</tt> <span class="moduletype"><tt>C:\Data Extractor\venv\Lib\site-packages\PyQt5\QtWidgets.pyd</tt></span>  <div class="import">
+  <a name="PySide6.QtNetwork"></a>
+  <tt>PySide6.QtNetwork</tt> <span class="moduletype"><tt>C:\Data Extractor\venv\Lib\site-packages\PySide6\QtNetwork.pyd</tt></span>  <div class="import">
 imports:
-    <a href="#PyQt5">PyQt5</a>
- &#8226;   <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
- &#8226;   <a href="#PyQt5.sip">PyQt5.sip</a>
- &#8226;   <a href="#datetime">datetime</a>
+    <a href="#'collections.abc'">'collections.abc'</a>
+ &#8226;   <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtNetwork">PySide6.QtNetwork</a>
+ &#8226;   <a href="#enum">enum</a>
+ &#8226;   <a href="#os">os</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
+ &#8226;   <a href="#shiboken6.Shiboken">shiboken6.Shiboken</a>
  &#8226;   <a href="#typing">typing</a>
 
   </div>
   <div class="import">
 imported by:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
+    <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#PySide6.QtNetwork">PySide6.QtNetwork</a>
+
+  </div>
+
+</div>
+
+<div class="node">
+  <a name="PySide6.QtWidgets"></a>
+  <tt>PySide6.QtWidgets</tt> <span class="moduletype"><tt>C:\Data Extractor\venv\Lib\site-packages\PySide6\QtWidgets.pyd</tt></span>  <div class="import">
+imports:
+    <a href="#'collections.abc'">'collections.abc'</a>
+ &#8226;   <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
+ &#8226;   <a href="#enum">enum</a>
+ &#8226;   <a href="#os">os</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
+ &#8226;   <a href="#shiboken6.Shiboken">shiboken6.Shiboken</a>
+ &#8226;   <a href="#typing">typing</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#pk_automation.gui.base_module_widget">pk_automation.gui.base_module_widget</a>
  &#8226;   <a href="#pk_automation.gui.main_window">pk_automation.gui.main_window</a>
  &#8226;   <a href="#pk_automation.gui.modules.concentration_extraction">pk_automation.gui.modules.concentration_extraction</a>
@@ -984,26 +1033,42 @@ imported by:
  &#8226;   <a href="#pk_automation.gui.widgets.drop_line_edit">pk_automation.gui.widgets.drop_line_edit</a>
  &#8226;   <a href="#pk_automation.gui.widgets.file_drop_zone">pk_automation.gui.widgets.file_drop_zone</a>
  &#8226;   <a href="#pk_automation.gui.widgets.unparseable_hint_dialogs">pk_automation.gui.widgets.unparseable_hint_dialogs</a>
+ &#8226;   <a href="#run_gui.py">run_gui.py</a>
 
   </div>
 
 </div>
 
 <div class="node">
-  <a name="PyQt5.sip"></a>
-  <tt>PyQt5.sip</tt> <span class="moduletype"><tt>C:\Data Extractor\venv\Lib\site-packages\PyQt5\sip.cp313-win_amd64.pyd</tt></span>  <div class="import">
+  <a name="PySide6.support"></a>
+  <a target="code" href="///C:/Data%20Extractor/venv/Lib/site-packages/PySide6/support/__init__.py" type="text/plain"><tt>PySide6.support</tt></a>
+<span class="moduletype">Package</span>  <div class="import">
 imports:
-    <a href="#PyQt5">PyQt5</a>
- &#8226;   <a href="#typing">typing</a>
+    <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#__future__">__future__</a>
+ &#8226;   <a href="#shiboken6.Shiboken">shiboken6.Shiboken</a>
 
   </div>
   <div class="import">
 imported by:
-    <a href="#PyQt5">PyQt5</a>
- &#8226;   <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
- &#8226;   <a href="#run_gui.py">run_gui.py</a>
+    <a href="#PySide6.support.deprecated">PySide6.support.deprecated</a>
+
+  </div>
+
+</div>
+
+<div class="node">
+  <a name="PySide6.support.deprecated"></a>
+  <a target="code" href="///C:/Data%20Extractor/venv/Lib/site-packages/PySide6/support/deprecated.py" type="text/plain"><tt>PySide6.support.deprecated</tt></a>
+<span class="moduletype">SourceModule</span>  <div class="import">
+imports:
+    <a href="#PySide6.support">PySide6.support</a>
+ &#8226;   <a href="#__future__">__future__</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#PySide6">PySide6</a>
 
   </div>
 
@@ -1025,7 +1090,9 @@ imported by:
   <a target="code" href="///C:/Users/51549/AppData/Local/Programs/Python/Python313/Lib/__future__.py" type="text/plain"><tt>__future__</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imported by:
-    <a href="#_colorize">_colorize</a>
+    <a href="#PySide6.support">PySide6.support</a>
+ &#8226;   <a href="#PySide6.support.deprecated">PySide6.support.deprecated</a>
+ &#8226;   <a href="#_colorize">_colorize</a>
  &#8226;   <a href="#_pyrepl.pager">_pyrepl.pager</a>
  &#8226;   <a href="#codeop">codeop</a>
  &#8226;   <a href="#dateutil.parser._parser">dateutil.parser._parser</a>
@@ -1260,6 +1327,7 @@ imported by:
  &#8226;   <a href="#pandas.util._tester">pandas.util._tester</a>
  &#8226;   <a href="#pandas.util._validators">pandas.util._validators</a>
  &#8226;   <a href="#pandas.util.version">pandas.util.version</a>
+ &#8226;   <a href="#pk_automation.branding_loader">pk_automation.branding_loader</a>
  &#8226;   <a href="#pk_automation.cli">pk_automation.cli</a>
  &#8226;   <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
  &#8226;   <a href="#pk_automation.extraction">pk_automation.extraction</a>
@@ -1281,8 +1349,10 @@ imported by:
  &#8226;   <a href="#pk_automation.gui.widgets.file_drop_zone">pk_automation.gui.widgets.file_drop_zone</a>
  &#8226;   <a href="#pk_automation.gui.widgets.unparseable_hint_dialogs">pk_automation.gui.widgets.unparseable_hint_dialogs</a>
  &#8226;   <a href="#pk_automation.gui.workers">pk_automation.gui.workers</a>
+ &#8226;   <a href="#pk_automation.release_metadata">pk_automation.release_metadata</a>
  &#8226;   <a href="#pk_automation.winnonlin_params">pk_automation.winnonlin_params</a>
  &#8226;   <a href="#pydoc">pydoc</a>
+ &#8226;   <a href="#shiboken6.Shiboken">shiboken6.Shiboken</a>
  &#8226;   <a href="#six">six</a>
  &#8226;   <a href="#xlrd.biffh">xlrd.biffh</a>
  &#8226;   <a href="#xlrd.book">xlrd.book</a>
@@ -1999,7 +2069,7 @@ imports:
   <div class="import">
 imported by:
     <a href="#_pyi_rth_utils.qt">_pyi_rth_utils.qt</a>
- &#8226;   <a href="#pyi_rth_pyqt5.py">pyi_rth_pyqt5.py</a>
+ &#8226;   <a href="#pyi_rth_pyside6.py">pyi_rth_pyside6.py</a>
 
   </div>
 
@@ -2019,7 +2089,7 @@ imports:
   <div class="import">
 imported by:
     <a href="#_pyi_rth_utils">_pyi_rth_utils</a>
- &#8226;   <a href="#pyi_rth_pyqt5.py">pyi_rth_pyqt5.py</a>
+ &#8226;   <a href="#pyi_rth_pyside6.py">pyi_rth_pyside6.py</a>
 
   </div>
 
@@ -3579,6 +3649,7 @@ imported by:
  &#8226;   <a href="#http.server">http.server</a>
  &#8226;   <a href="#multiprocessing.resource_tracker">multiprocessing.resource_tracker</a>
  &#8226;   <a href="#secrets">secrets</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#ssl">ssl</a>
  &#8226;   <a href="#urllib.request">urllib.request</a>
  &#8226;   <a href="#xmlrpc.client">xmlrpc.client</a>
@@ -4278,6 +4349,7 @@ imported by:
  &#8226;   <a href="#pandas.plotting._misc">pandas.plotting._misc</a>
  &#8226;   <a href="#pandas.util._exceptions">pandas.util._exceptions</a>
  &#8226;   <a href="#pdb">pdb</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#subprocess">subprocess</a>
  &#8226;   <a href="#traceback">traceback</a>
  &#8226;   <a href="#typing">typing</a>
@@ -4659,10 +4731,7 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
- &#8226;   <a href="#_strptime">_strptime</a>
+    <a href="#_strptime">_strptime</a>
  &#8226;   <a href="#calendar">calendar</a>
  &#8226;   <a href="#dateutil.easter">dateutil.easter</a>
  &#8226;   <a href="#dateutil.parser._parser">dateutil.parser._parser</a>
@@ -8240,7 +8309,10 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtNetwork">PySide6.QtNetwork</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#ast">ast</a>
  &#8226;   <a href="#asyncio.constants">asyncio.constants</a>
  &#8226;   <a href="#asyncio.locks">asyncio.locks</a>
@@ -8610,6 +8682,7 @@ imported by:
  &#8226;   <a href="#platform">platform</a>
  &#8226;   <a href="#re">re</a>
  &#8226;   <a href="#run_gui.py">run_gui.py</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#six">six</a>
  &#8226;   <a href="#statistics">statistics</a>
  &#8226;   <a href="#tempfile">tempfile</a>
@@ -9600,7 +9673,8 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#ast">ast</a>
+    <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#ast">ast</a>
  &#8226;   <a href="#asyncio.coroutines">asyncio.coroutines</a>
  &#8226;   <a href="#asyncio.format_helpers">asyncio.format_helpers</a>
  &#8226;   <a href="#asyncio.tasks">asyncio.tasks</a>
@@ -9719,6 +9793,7 @@ imported by:
  &#8226;   <a href="#quopri">quopri</a>
  &#8226;   <a href="#run_gui.py">run_gui.py</a>
  &#8226;   <a href="#runpy">runpy</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#shlex">shlex</a>
  &#8226;   <a href="#six">six</a>
  &#8226;   <a href="#socket">socket</a>
@@ -9881,6 +9956,7 @@ imported by:
  &#8226;   <a href="#pandas.io.excel._xlsxwriter">pandas.io.excel._xlsxwriter</a>
  &#8226;   <a href="#pandas.io.parquet">pandas.io.parquet</a>
  &#8226;   <a href="#pandas.util._print_versions">pandas.util._print_versions</a>
+ &#8226;   <a href="#pk_automation.branding_loader">pk_automation.branding_loader</a>
  &#8226;   <a href="#pk_automation.cli">pk_automation.cli</a>
  &#8226;   <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
  &#8226;   <a href="#pk_automation.extraction.config_load">pk_automation.extraction.config_load</a>
@@ -9961,6 +10037,7 @@ imported by:
  &#8226;   <a href="#pandas.core.computation.parsing">pandas.core.computation.parsing</a>
  &#8226;   <a href="#rlcompleter">rlcompleter</a>
  &#8226;   <a href="#run_gui.py">run_gui.py</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
 
   </div>
 
@@ -10114,6 +10191,7 @@ imported by:
 imported by:
     <a href="#importlib._bootstrap_external">importlib._bootstrap_external</a>
  &#8226;   <a href="#pkgutil">pkgutil</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#zipimport">zipimport</a>
 
   </div>
@@ -22878,7 +22956,11 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#PyQt5">PyQt5</a>
+    <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtNetwork">PySide6.QtNetwork</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#_aix_support">_aix_support</a>
  &#8226;   <a href="#_colorize">_colorize</a>
  &#8226;   <a href="#_pyi_rth_utils">_pyi_rth_utils</a>
@@ -22999,10 +23081,11 @@ imported by:
  &#8226;   <a href="#py_compile">py_compile</a>
  &#8226;   <a href="#pydoc">pydoc</a>
  &#8226;   <a href="#pyi_rth_inspect.py">pyi_rth_inspect.py</a>
- &#8226;   <a href="#pyi_rth_pyqt5.py">pyi_rth_pyqt5.py</a>
+ &#8226;   <a href="#pyi_rth_pyside6.py">pyi_rth_pyside6.py</a>
  &#8226;   <a href="#random">random</a>
  &#8226;   <a href="#run_gui.py">run_gui.py</a>
  &#8226;   <a href="#runpy">runpy</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#shlex">shlex</a>
  &#8226;   <a href="#shutil">shutil</a>
  &#8226;   <a href="#socket">socket</a>
@@ -35415,7 +35498,8 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#importlib.metadata">importlib.metadata</a>
+    <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#importlib.metadata">importlib.metadata</a>
  &#8226;   <a href="#importlib.resources._common">importlib.resources._common</a>
  &#8226;   <a href="#importlib.resources.abc">importlib.resources.abc</a>
  &#8226;   <a href="#importlib.resources.readers">importlib.resources.readers</a>
@@ -35433,6 +35517,7 @@ imported by:
  &#8226;   <a href="#pandas.io.spss">pandas.io.spss</a>
  &#8226;   <a href="#pathlib._abc">pathlib._abc</a>
  &#8226;   <a href="#pathlib._local">pathlib._local</a>
+ &#8226;   <a href="#pk_automation.branding_loader">pk_automation.branding_loader</a>
  &#8226;   <a href="#pk_automation.cli">pk_automation.cli</a>
  &#8226;   <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
  &#8226;   <a href="#pk_automation.extraction.config_load">pk_automation.extraction.config_load</a>
@@ -35608,13 +35693,58 @@ imported by:
   <a name="pk_automation"></a>
   <a target="code" href="///C:/Data%20Extractor/pk_automation/__init__.py" type="text/plain"><tt>pk_automation</tt></a>
 <span class="moduletype">Package</span>  <div class="import">
+imports:
+    <a href="#pk_automation._branding_generated">pk_automation._branding_generated</a>
+
+  </div>
+  <div class="import">
 imported by:
-    <a href="#pk_automation.cli">pk_automation.cli</a>
+    <a href="#pk_automation._branding_generated">pk_automation._branding_generated</a>
+ &#8226;   <a href="#pk_automation.branding_loader">pk_automation.branding_loader</a>
+ &#8226;   <a href="#pk_automation.cli">pk_automation.cli</a>
  &#8226;   <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
  &#8226;   <a href="#pk_automation.extraction">pk_automation.extraction</a>
  &#8226;   <a href="#pk_automation.gui">pk_automation.gui</a>
  &#8226;   <a href="#pk_automation.release_metadata">pk_automation.release_metadata</a>
  &#8226;   <a href="#pk_automation.winnonlin_params">pk_automation.winnonlin_params</a>
+
+  </div>
+
+</div>
+
+<div class="node">
+  <a name="pk_automation._branding_generated"></a>
+  <a target="code" href="///C:/Data%20Extractor/pk_automation/_branding_generated.py" type="text/plain"><tt>pk_automation._branding_generated</tt></a>
+<span class="moduletype">SourceModule</span>  <div class="import">
+imports:
+    <a href="#pk_automation">pk_automation</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#pk_automation">pk_automation</a>
+ &#8226;   <a href="#pk_automation.release_metadata">pk_automation.release_metadata</a>
+ &#8226;   <a href="#run_gui.py">run_gui.py</a>
+
+  </div>
+
+</div>
+
+<div class="node">
+  <a name="pk_automation.branding_loader"></a>
+  <a target="code" href="///C:/Data%20Extractor/pk_automation/branding_loader.py" type="text/plain"><tt>pk_automation.branding_loader</tt></a>
+<span class="moduletype">SourceModule</span>  <div class="import">
+imports:
+    <a href="#__future__">__future__</a>
+ &#8226;   <a href="#json">json</a>
+ &#8226;   <a href="#pathlib">pathlib</a>
+ &#8226;   <a href="#pk_automation">pk_automation</a>
+ &#8226;   <a href="#typing">typing</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#pk_automation.release_metadata">pk_automation.release_metadata</a>
 
   </div>
 
@@ -35648,7 +35778,7 @@ imported by:
   <a target="code" href="///C:/Data%20Extractor/pk_automation/config_manager.py" type="text/plain"><tt>pk_automation.config_manager</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
  &#8226;   <a href="#__future__">__future__</a>
  &#8226;   <a href="#copy">copy</a>
  &#8226;   <a href="#datetime">datetime</a>
@@ -35967,8 +36097,8 @@ imported by:
   <a target="code" href="///C:/Data%20Extractor/pk_automation/gui/base_module_widget.py" type="text/plain"><tt>pk_automation.gui.base_module_widget</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#__future__">__future__</a>
  &#8226;   <a href="#pk_automation.gui">pk_automation.gui</a>
  &#8226;   <a href="#typing">typing</a>
@@ -35988,8 +36118,9 @@ imported by:
   <a target="code" href="///C:/Data%20Extractor/pk_automation/gui/main_window.py" type="text/plain"><tt>pk_automation.gui.main_window</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#__future__">__future__</a>
  &#8226;   <a href="#pathlib">pathlib</a>
  &#8226;   <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
@@ -36035,9 +36166,9 @@ imported by:
   <a target="code" href="///C:/Data%20Extractor/pk_automation/gui/modules/concentration_extraction.py" type="text/plain"><tt>pk_automation.gui.modules.concentration_extraction</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#__future__">__future__</a>
  &#8226;   <a href="#pathlib">pathlib</a>
  &#8226;   <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
@@ -36086,8 +36217,8 @@ imported by:
   <a target="code" href="///C:/Data%20Extractor/pk_automation/gui/widgets/config_dialog.py" type="text/plain"><tt>pk_automation.gui.widgets.config_dialog</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#__future__">__future__</a>
  &#8226;   <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
  &#8226;   <a href="#pk_automation.gui.widgets">pk_automation.gui.widgets</a>
@@ -36109,7 +36240,7 @@ imported by:
   <a target="code" href="///C:/Data%20Extractor/pk_automation/gui/widgets/drop_line_edit.py" type="text/plain"><tt>pk_automation.gui.widgets.drop_line_edit</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
+    <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#__future__">__future__</a>
  &#8226;   <a href="#pk_automation.gui.widgets">pk_automation.gui.widgets</a>
 
@@ -36127,9 +36258,9 @@ imported by:
   <a target="code" href="///C:/Data%20Extractor/pk_automation/gui/widgets/file_drop_zone.py" type="text/plain"><tt>pk_automation.gui.widgets.file_drop_zone</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#__future__">__future__</a>
  &#8226;   <a href="#pk_automation.gui.widgets">pk_automation.gui.widgets</a>
  &#8226;   <a href="#typing">typing</a>
@@ -36150,12 +36281,13 @@ imported by:
   <a target="code" href="///C:/Data%20Extractor/pk_automation/gui/widgets/unparseable_hint_dialogs.py" type="text/plain"><tt>pk_automation.gui.widgets.unparseable_hint_dialogs</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#__future__">__future__</a>
  &#8226;   <a href="#datetime">datetime</a>
  &#8226;   <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
  &#8226;   <a href="#pk_automation.gui.widgets">pk_automation.gui.widgets</a>
+ &#8226;   <a href="#pk_automation.release_metadata">pk_automation.release_metadata</a>
  &#8226;   <a href="#typing">typing</a>
 
   </div>
@@ -36174,7 +36306,7 @@ imported by:
   <a target="code" href="///C:/Data%20Extractor/pk_automation/gui/workers.py" type="text/plain"><tt>pk_automation.gui.workers</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
  &#8226;   <a href="#__future__">__future__</a>
  &#8226;   <a href="#pathlib">pathlib</a>
  &#8226;   <a href="#pk_automation.extraction">pk_automation.extraction</a>
@@ -36196,7 +36328,11 @@ imported by:
   <a target="code" href="///C:/Data%20Extractor/pk_automation/release_metadata.py" type="text/plain"><tt>pk_automation.release_metadata</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#pk_automation">pk_automation</a>
+    <a href="#__future__">__future__</a>
+ &#8226;   <a href="#pk_automation">pk_automation</a>
+ &#8226;   <a href="#pk_automation._branding_generated">pk_automation._branding_generated</a>
+ &#8226;   <a href="#pk_automation.branding_loader">pk_automation.branding_loader</a>
+ &#8226;   <a href="#typing">typing</a>
 
   </div>
   <div class="import">
@@ -36204,6 +36340,7 @@ imported by:
     <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
  &#8226;   <a href="#pk_automation.extraction.pipeline">pk_automation.extraction.pipeline</a>
  &#8226;   <a href="#pk_automation.gui.main_window">pk_automation.gui.main_window</a>
+ &#8226;   <a href="#pk_automation.gui.widgets.unparseable_hint_dialogs">pk_automation.gui.widgets.unparseable_hint_dialogs</a>
 
   </div>
 
@@ -36254,8 +36391,7 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#PyQt5">PyQt5</a>
- &#8226;   <a href="#dateutil.zoneinfo">dateutil.zoneinfo</a>
+    <a href="#dateutil.zoneinfo">dateutil.zoneinfo</a>
  &#8226;   <a href="#pydoc">pydoc</a>
  &#8226;   <a href="#pyi_rth_pkgutil.py">pyi_rth_pkgutil.py</a>
  &#8226;   <a href="#runpy">runpy</a>
@@ -36870,6 +37006,7 @@ imported by:
  &#8226;   <a href="#re._parser">re._parser</a>
  &#8226;   <a href="#rlcompleter">rlcompleter</a>
  &#8226;   <a href="#run_gui.py">run_gui.py</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#shlex">shlex</a>
  &#8226;   <a href="#sre_compile">sre_compile</a>
  &#8226;   <a href="#sre_constants">sre_constants</a>
@@ -37144,6 +37281,67 @@ imported by:
  &#8226;   <a href="#socket">socket</a>
  &#8226;   <a href="#socketserver">socketserver</a>
  &#8226;   <a href="#subprocess">subprocess</a>
+
+  </div>
+
+</div>
+
+<div class="node">
+  <a name="shiboken6"></a>
+  <a target="code" href="///C:/Data%20Extractor/venv/Lib/site-packages/shiboken6/__init__.py" type="text/plain"><tt>shiboken6</tt></a>
+<span class="moduletype">Package</span>  <div class="import">
+imports:
+    <a href="#base64">base64</a>
+ &#8226;   <a href="#contextlib">contextlib</a>
+ &#8226;   <a href="#functools">functools</a>
+ &#8226;   <a href="#io">io</a>
+ &#8226;   <a href="#keyword">keyword</a>
+ &#8226;   <a href="#marshal">marshal</a>
+ &#8226;   <a href="#os">os</a>
+ &#8226;   <a href="#re">re</a>
+ &#8226;   <a href="#shiboken6.Shiboken">shiboken6.Shiboken</a>
+ &#8226;   <a href="#struct">struct</a>
+ &#8226;   <a href="#sys">sys</a>
+ &#8226;   <a href="#tempfile">tempfile</a>
+ &#8226;   <a href="#textwrap">textwrap</a>
+ &#8226;   <a href="#traceback">traceback</a>
+ &#8226;   <a href="#types">types</a>
+ &#8226;   <a href="#typing">typing</a>
+ &#8226;   <a href="#zipfile">zipfile</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtNetwork">PySide6.QtNetwork</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
+ &#8226;   <a href="#shiboken6.Shiboken">shiboken6.Shiboken</a>
+
+  </div>
+
+</div>
+
+<div class="node">
+  <a name="shiboken6.Shiboken"></a>
+  <tt>shiboken6.Shiboken</tt> <span class="moduletype"><tt>C:\Data Extractor\venv\Lib\site-packages\shiboken6\Shiboken.pyd</tt></span>  <div class="import">
+imports:
+    <a href="#__future__">__future__</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
+ &#8226;   <a href="#shiboken6.Shiboken">shiboken6.Shiboken</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtNetwork">PySide6.QtNetwork</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
+ &#8226;   <a href="#PySide6.support">PySide6.support</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
+ &#8226;   <a href="#shiboken6.Shiboken">shiboken6.Shiboken</a>
 
   </div>
 
@@ -37738,6 +37936,7 @@ imported by:
  &#8226;   <a href="#pickle">pickle</a>
  &#8226;   <a href="#pickletools">pickletools</a>
  &#8226;   <a href="#platform">platform</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#six">six</a>
  &#8226;   <a href="#tarfile">tarfile</a>
  &#8226;   <a href="#xlrd.biffh">xlrd.biffh</a>
@@ -37817,7 +38016,7 @@ imported by:
   <a name="sys"></a>
   <tt>sys</tt> <span class="moduletype"><i>(builtin module)</i></span>  <div class="import">
 imported by:
-    <a href="#PyQt5">PyQt5</a>
+    <a href="#PySide6">PySide6</a>
  &#8226;   <a href="#_aix_support">_aix_support</a>
  &#8226;   <a href="#_collections_abc">_collections_abc</a>
  &#8226;   <a href="#_colorize">_colorize</a>
@@ -37971,12 +38170,13 @@ imported by:
  &#8226;   <a href="#pydoc">pydoc</a>
  &#8226;   <a href="#pyi_rth_inspect.py">pyi_rth_inspect.py</a>
  &#8226;   <a href="#pyi_rth_multiprocessing.py">pyi_rth_multiprocessing.py</a>
- &#8226;   <a href="#pyi_rth_pyqt5.py">pyi_rth_pyqt5.py</a>
+ &#8226;   <a href="#pyi_rth_pyside6.py">pyi_rth_pyside6.py</a>
  &#8226;   <a href="#quopri">quopri</a>
  &#8226;   <a href="#re._compiler">re._compiler</a>
  &#8226;   <a href="#reprlib">reprlib</a>
  &#8226;   <a href="#runpy">runpy</a>
  &#8226;   <a href="#selectors">selectors</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#shlex">shlex</a>
  &#8226;   <a href="#shutil">shutil</a>
  &#8226;   <a href="#six">six</a>
@@ -38136,6 +38336,7 @@ imported by:
  &#8226;   <a href="#numpy.lib._datasource">numpy.lib._datasource</a>
  &#8226;   <a href="#numpy.testing._private.utils">numpy.testing._private.utils</a>
  &#8226;   <a href="#openpyxl.worksheet._writer">openpyxl.worksheet._writer</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#urllib.request">urllib.request</a>
  &#8226;   <a href="#urllib.response">urllib.response</a>
 
@@ -38187,6 +38388,7 @@ imported by:
  &#8226;   <a href="#pandas.util._decorators">pandas.util._decorators</a>
  &#8226;   <a href="#pdb">pdb</a>
  &#8226;   <a href="#pydoc">pydoc</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#sqlite3.__main__">sqlite3.__main__</a>
  &#8226;   <a href="#traceback">traceback</a>
 
@@ -38411,6 +38613,7 @@ imported by:
  &#8226;   <a href="#py_compile">py_compile</a>
  &#8226;   <a href="#pydoc">pydoc</a>
  &#8226;   <a href="#run_gui.py">run_gui.py</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#socketserver">socketserver</a>
  &#8226;   <a href="#threading">threading</a>
  &#8226;   <a href="#unittest.case">unittest.case</a>
@@ -38484,7 +38687,8 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#_weakrefset">_weakrefset</a>
+    <a href="#PySide6">PySide6</a>
+ &#8226;   <a href="#_weakrefset">_weakrefset</a>
  &#8226;   <a href="#asyncio.coroutines">asyncio.coroutines</a>
  &#8226;   <a href="#asyncio.futures">asyncio.futures</a>
  &#8226;   <a href="#asyncio.queues">asyncio.queues</a>
@@ -38541,6 +38745,7 @@ imported by:
  &#8226;   <a href="#pprint">pprint</a>
  &#8226;   <a href="#queue">queue</a>
  &#8226;   <a href="#run_gui.py">run_gui.py</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#six">six</a>
  &#8226;   <a href="#subprocess">subprocess</a>
  &#8226;   <a href="#tempfile">tempfile</a>
@@ -38576,10 +38781,10 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
- &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
- &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
- &#8226;   <a href="#PyQt5.sip">PyQt5.sip</a>
+    <a href="#PySide6.QtCore">PySide6.QtCore</a>
+ &#8226;   <a href="#PySide6.QtGui">PySide6.QtGui</a>
+ &#8226;   <a href="#PySide6.QtNetwork">PySide6.QtNetwork</a>
+ &#8226;   <a href="#PySide6.QtWidgets">PySide6.QtWidgets</a>
  &#8226;   <a href="#_colorize">_colorize</a>
  &#8226;   <a href="#_pyrepl.pager">_pyrepl.pager</a>
  &#8226;   <a href="#asyncio.timeouts">asyncio.timeouts</a>
@@ -38840,6 +39045,7 @@ imported by:
  &#8226;   <a href="#pandas.util._print_versions">pandas.util._print_versions</a>
  &#8226;   <a href="#pandas.util._validators">pandas.util._validators</a>
  &#8226;   <a href="#pandas.util.version">pandas.util.version</a>
+ &#8226;   <a href="#pk_automation.branding_loader">pk_automation.branding_loader</a>
  &#8226;   <a href="#pk_automation.cli">pk_automation.cli</a>
  &#8226;   <a href="#pk_automation.config_manager">pk_automation.config_manager</a>
  &#8226;   <a href="#pk_automation.extraction.bql_format">pk_automation.extraction.bql_format</a>
@@ -38859,7 +39065,9 @@ imported by:
  &#8226;   <a href="#pk_automation.gui.widgets.file_drop_zone">pk_automation.gui.widgets.file_drop_zone</a>
  &#8226;   <a href="#pk_automation.gui.widgets.unparseable_hint_dialogs">pk_automation.gui.widgets.unparseable_hint_dialogs</a>
  &#8226;   <a href="#pk_automation.gui.workers">pk_automation.gui.workers</a>
+ &#8226;   <a href="#pk_automation.release_metadata">pk_automation.release_metadata</a>
  &#8226;   <a href="#pk_automation.winnonlin_params">pk_automation.winnonlin_params</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
 
   </div>
 
@@ -40890,6 +41098,7 @@ imported by:
  &#8226;   <a href="#pandas.io.common">pandas.io.common</a>
  &#8226;   <a href="#pandas.io.excel._base">pandas.io.excel._base</a>
  &#8226;   <a href="#pyi_rth_inspect.py">pyi_rth_inspect.py</a>
+ &#8226;   <a href="#shiboken6">shiboken6</a>
  &#8226;   <a href="#shutil">shutil</a>
  &#8226;   <a href="#xlrd">xlrd</a>
  &#8226;   <a href="#zipfile._path">zipfile._path</a>

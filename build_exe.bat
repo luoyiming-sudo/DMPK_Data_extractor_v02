@@ -11,16 +11,20 @@ if not exist "venv\Scripts\python.exe" (
 )
 
 venv\Scripts\python.exe -m pip install --upgrade pip
-venv\Scripts\python.exe -m pip install pyinstaller pandas openpyxl numpy PyQt5 xlrd
+venv\Scripts\python.exe -m pip install pyinstaller pandas openpyxl numpy PySide6 xlrd
 
-venv\Scripts\pyinstaller.exe --noconfirm --clean --onefile --windowed ^
-  --name "PK_Data_Extractor" ^
-  run_gui.py
+rem 打包前须生成品牌模块（宣传版 / 无宣传版）。推荐改用 build_portable.ps1 一次生成两个 exe。
+rem 若仅用本脚本：先执行 venv\Scripts\python.exe tools\emit_branding.py --variant ads
+venv\Scripts\python.exe tools\emit_branding.py --variant ads
+if errorlevel 1 exit /b 1
+set PK_EXE_NAME=PK_Data_Extractor
+venv\Scripts\pyinstaller.exe --noconfirm --clean PK_Data_Extractor.spec
+set PK_EXE_NAME=
 
 copy /Y "config.json" "dist\config.json" >nul
 
 echo.
 echo Build finished.
 echo EXE: dist\PK_Data_Extractor.exe
-echo Keep config.json next to exe for editable contact info.
+echo 无宣传版: 使用 build_portable.ps1 -Variant noads 或 both；宣传内容见 brand_settings.json
 endlocal

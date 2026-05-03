@@ -6,13 +6,13 @@ import traceback
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from PyQt5.QtCore import QThread, pyqtSignal
+from PySide6.QtCore import QThread, Signal
 
 
 class ExtractWorker(QThread):
-    log = pyqtSignal(str)
-    done = pyqtSignal(str, int)
-    fail = pyqtSignal(str)
+    log = Signal(str)
+    done = Signal(str, int)
+    fail = Signal(str)
 
     def __init__(
         self,
@@ -32,10 +32,12 @@ class ExtractWorker(QThread):
     def run(self) -> None:
         try:
             from pk_automation.extraction import extract_pk_data
+            from pk_automation.extraction.filenames import first_nonempty_line_from_path_field
 
             outp = str(self.outp or "").strip()
-            if outp:
-                Path(self.outp).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
+            line0 = first_nonempty_line_from_path_field(outp)
+            if line0:
+                Path(line0).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
 
             final_out, unparseable_n = extract_pk_data(
                 self.inp,

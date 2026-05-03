@@ -6,11 +6,12 @@ import sys
 from pathlib import Path
 from typing import Any, Dict
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import (
-    QAction,
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
+    QLabel,
     QMainWindow,
     QMessageBox,
     QStatusBar,
@@ -25,6 +26,7 @@ from pk_automation.release_metadata import (
     CONTACT_EMAIL,
     FOOTER_PLAIN_TEXT,
     OUTPUT_FILE_FOOTER_LINE,
+    SHOW_PROMOTIONAL_CONTENT,
 )
 from pk_automation.gui.modules.concentration_extraction import ConcentrationExtractionWidget
 from pk_automation.gui.widgets.unparseable_hint_dialogs import ProfessionalVersionInfoDialog
@@ -56,10 +58,11 @@ class MainWindow(QMainWindow):
         file_menu.addAction(quit_act)
 
         help_menu = self.menuBar().addMenu("帮助")
-        pro_act = QAction("了解专业版", self)
-        pro_act.setStatusTip("查看专业版功能对比、价格与联系方式")
-        pro_act.triggered.connect(self._show_professional_version)
-        help_menu.addAction(pro_act)
+        if SHOW_PROMOTIONAL_CONTENT:
+            pro_act = QAction("了解专业版", self)
+            pro_act.setStatusTip("查看专业版功能对比、价格与联系方式")
+            pro_act.triggered.connect(self._show_professional_version)
+            help_menu.addAction(pro_act)
         about_act = QAction("关于", self)
         about_act.setStatusTip("查看本工具说明与版本信息")
         about_act.triggered.connect(self._show_about)
@@ -83,20 +86,19 @@ class MainWindow(QMainWindow):
         self._add_concentration_tab()
 
     def _setup_status_bar(self) -> None:
-        from PyQt5.QtWidgets import QLabel
-
         sb = QStatusBar(self)
         self.setStatusBar(sb)
-        lab = QLabel()
-        full = f"问题反馈 / 需求建议 → [{CONTACT_EMAIL}]"
-        lab.setText(
-            f'<a href="mailto:{CONTACT_EMAIL}"><font color="#0066cc">{full}</font></a>'
-        )
-        lab.setOpenExternalLinks(True)
-        lab.setTextFormat(Qt.RichText)
-        lab.setStyleSheet("font-size: 11px;")
-        lab.setToolTip(FOOTER_PLAIN_TEXT)
-        sb.addPermanentWidget(lab, 1)
+        if CONTACT_EMAIL.strip():
+            lab = QLabel()
+            full = f"问题反馈 / 需求建议 → [{CONTACT_EMAIL}]"
+            lab.setText(
+                f'<a href="mailto:{CONTACT_EMAIL}"><font color="#0066cc">{full}</font></a>'
+            )
+            lab.setOpenExternalLinks(True)
+            lab.setTextFormat(Qt.RichText)
+            lab.setStyleSheet("font-size: 11px;")
+            lab.setToolTip(FOOTER_PLAIN_TEXT or full)
+            sb.addPermanentWidget(lab, 1)
 
     def _add_concentration_tab(self) -> None:
         self._config = self._config_manager.get_config()
@@ -151,7 +153,8 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"日志已保存：{path}", 5000)
 
     def _show_professional_version(self) -> None:
-        ProfessionalVersionInfoDialog(self).exec_()
+        if SHOW_PROMOTIONAL_CONTENT:
+            ProfessionalVersionInfoDialog(self).exec()
 
     def _show_about(self) -> None:
         QMessageBox.information(self, "关于", ABOUT_DIALOG_TEXT)
@@ -161,7 +164,7 @@ class MainWindow(QMainWindow):
 
     def _open_config_dialog(self, *, open_misc_tab: bool = False) -> None:
         dlg = ConfigDialog(self._config_manager, self, open_misc_tab=open_misc_tab)
-        if dlg.exec_():
+        if dlg.exec():
             self._config = self._config_manager.get_config()
             self.setWindowTitle(f"{self._config.get('tool_name')} v{self._config.get('version')}")
             self._refresh_concentration_tab_configs()
@@ -182,10 +185,10 @@ class MainWindow(QMainWindow):
                         self,
                         "退出",
                         "当前有提取任务正在运行，确定要退出程序吗？\n（将终止所有后台线程）",
-                        QMessageBox.Yes | QMessageBox.No,
-                        QMessageBox.No,
+                        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                        QMessageBox.StandardButton.No,
                     )
-                    if ret != QMessageBox.Yes:
+                    if ret != QMessageBox.StandardButton.Yes:
                         event.ignore()
                         return
                 w.shutdown()
@@ -197,7 +200,7 @@ def run_application() -> None:
     cfg_manager = ConfigManager()
     win = MainWindow(cfg_manager)
     win.show()
-    app.exec_()
+    app.exec()
 
 
 def run_gui() -> None:

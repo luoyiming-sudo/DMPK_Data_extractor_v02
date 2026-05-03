@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import QWidget
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QWidget
 
 
 class BaseModuleWidget(QWidget):
     """Functional tab: optional hooks for close / log export."""
 
-    log_signal = pyqtSignal(str)
-    finished = pyqtSignal(str)
+    log_signal = Signal(str)
+    finished = Signal(str)
 
     def __init__(self, config: Dict[str, Any], parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)

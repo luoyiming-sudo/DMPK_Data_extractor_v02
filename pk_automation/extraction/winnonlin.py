@@ -158,6 +158,8 @@ def parse_winnonlin_params(
     logs: List[str],
     logger: LogFn,
     config: Optional[Dict[str, Any]] = None,
+    *,
+    params_only: bool = False,
 ) -> Dict[str, Dict[str, Tuple[Union[float, int, str], str]]]:
     cfg = dict(config or {})
     route_u = route.upper().strip()
@@ -263,16 +265,22 @@ def parse_winnonlin_params(
             by_sort_canon[sort][canon] = (val, unit_out)
 
     sorts_seen = sorted(by_sort_canon.keys())
-    sort_to_col, col_to_sort = map_winnonlin_sort_to_concentration_columns(
-        sorts_seen,
-        animal_columns,
-        route,
-        cfg,
-        logs,
-        logger,
-    )
+    if params_only:
+        eff_animal_cols = list(sorts_seen)
+        sort_to_col = {s: s for s in eff_animal_cols}
+        col_to_sort = {s: s for s in eff_animal_cols}
+    else:
+        eff_animal_cols = list(animal_columns)
+        sort_to_col, col_to_sort = map_winnonlin_sort_to_concentration_columns(
+            sorts_seen,
+            animal_columns,
+            route,
+            cfg,
+            logs,
+            logger,
+        )
 
-    by_column: Dict[str, Dict[str, Tuple[Union[float, int, str], str]]] = {c: {} for c in animal_columns}
+    by_column: Dict[str, Dict[str, Tuple[Union[float, int, str], str]]] = {c: {} for c in eff_animal_cols}
 
     present_keys_by_sort = {s: set(d.keys()) for s, d in by_sort_canon.items()}
 
@@ -283,7 +291,7 @@ def parse_winnonlin_params(
         for wn_key, pack in pdata.items():
             by_column[col][wn_key] = pack
 
-    for col in animal_columns:
+    for col in eff_animal_cols:
         src_sort = col_to_sort.get(col)
         iter_specs = specs if specs else [(k, k, "") for k in sorted(needed_keys or by_sort_canon.get(src_sort, {}).keys())]
         for _, wn_key, default_u in iter_specs:
@@ -295,17 +303,20 @@ def parse_winnonlin_params(
                     {str(x).strip() for x in file_params_by_sort.get(src_sort, []) if str(x).strip()},
                     key=str.lower,
                 )
+                col_hint = "动物/sort 列" if params_only else f"浓度列「{col}」"
                 log_line(
                     logs,
-                    f"调试：WinNonlin sort「{src_sort}」（浓度列「{col}」）中未找到参数「{wn_key}」；" f"该 sort 在文件中出现的参数名：{avail}",
+                    f"调试：WinNonlin sort「{src_sort}」（{col_hint}）中未找到参数「{wn_key}」；" f"该 sort 在文件中出现的参数名：{avail}",
                     logger,
                 )
 
-    nonempty = [c for c in animal_columns if any((v != "NC") for v, _ in by_column[c].values())]
+    nonempty = [c for c in eff_animal_cols if any((v != "NC") for v, _ in by_column[c].values())]
     if by_sort_canon:
+        kind = "动物/sort 列" if params_only else "浓度列"
         log_line(
             logs,
-            f"信息：WinNonlin（{route}）已读取工作表「{sheet}」（{p}）；" f"文件中的 sort：{sorts_seen}；有匹配到数值的浓度列：{nonempty}。",
+            f"信息：WinNonlin（{route}）已读取工作表「{sheet}」（{p}）；"
+            f"文件中的 sort：{sorts_seen}；有匹配到数值的{kind}：{nonempty}。",
             logger,
         )
     else:
@@ -341,22 +352,29 @@ def append_winnonlin_rows_to_table(
     logs: List[str],
     logger: LogFn,
     config: Optional[Dict[str, Any]] = None,
+    *,
+    preparsed_by_animal: Optional[Dict[str, Dict[str, Tuple[Any, str]]]] = None,
 ) -> pd.DataFrame:
     time_col = "Time (h)"
     stat_cols = ["Mean", "SD", "CV%"]
-    if winnonlin_path is None or not str(winnonlin_path).strip():
-        return table
-    path = Path(str(winnonlin_path).strip())
-    if not path.exists():
-        log_line(logs, f"警告：未找到 WinNonlin（{route}）参数文件：{path}", logger)
-        return table
+    if preparsed_by_animal is None:
+        if winnonlin_path is None or not str(winnonlin_path).strip():
+            return table
+        path = Path(str(winnonlin_path).strip())
+        if not path.exists():
+            log_line(logs, f"警告：未找到 WinNonlin（{route}）参数文件：{path}", logger)
+            return table
     if time_col not in table.columns:
         log_line(logs, f"警告：无法向 {route} 工作表追加 WinNonlin 参数：缺少列「{time_col}」。", logger)
         return table
 
     animal_cols = [c for c in table.columns if c not in (time_col, *stat_cols)]
 
-    by_animal = parse_winnonlin_params(str(path), route, animal_cols, logs, logger, config=config)
+    if preparsed_by_animal is not None:
+        by_animal = preparsed_by_animal
+    else:
+        path = Path(str(winnonlin_path).strip())
+        by_animal = parse_winnonlin_params(str(path), route, animal_cols, logs, logger, config=config)
 
     if not by_animal:
         return table

@@ -13,7 +13,7 @@ echo 使用: python -m pip （不依赖 pip.exe）
 echo.
 
 venv\Scripts\python.exe -m pip install --upgrade pip
-venv\Scripts\python.exe -m pip install --force-reinstall pip setuptools pyinstaller numpy PyQt5
+venv\Scripts\python.exe -m pip install --force-reinstall pip setuptools pyinstaller numpy PySide6
 
 echo.
 echo 可选：若其它命令行的 .exe 仍报错，对其所在包执行 force-reinstall，例如：

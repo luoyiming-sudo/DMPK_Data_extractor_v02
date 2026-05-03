@@ -5,13 +5,58 @@ from __future__ import annotations
 import re
 from collections import Counter
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import List, Optional, Sequence, Tuple
 
 import pandas as pd
 
 from pk_automation.extraction.logging_utils import LogFn, log_line
 
 _DEFAULT_GUI_OUTPUT_STEMS = frozenset({"pk_data_extracted", ""})
+
+
+def first_nonempty_line_from_path_field(text: str) -> str:
+    """Use only the first non-empty line when the GUI/return value contains multiple paths."""
+    s = str(text or "").replace("\r\n", "\n")
+    for ln in s.split("\n"):
+        t = ln.strip()
+        if t:
+            return t
+    return ""
+
+
+def normalize_output_stem_for_repeat(
+    stem: str,
+    analyte_peak_uniques: Optional[Sequence[str]] = None,
+) -> str:
+    """
+    Recover stable user stem after a prior run wrote per-analyte filenames or ``_report``/``_winnonlin``.
+
+    Avoid stripping ``*_report`` from single-token stems like ``my_report`` (requires ``_`` in the part
+    left after removing our mode suffixes).
+    """
+    s = str(stem or "").strip()
+    if not s:
+        return ""
+    changed = True
+    while changed:
+        changed = False
+        for suf in ("_report", "_winnonlin"):
+            if s.endswith(suf):
+                base = s[: -len(suf)]
+                if "_" in base:
+                    s = base
+                    changed = True
+                break
+    if analyte_peak_uniques:
+        scored: List[Tuple[int, str]] = []
+        for a in analyte_peak_uniques:
+            a_safe = sanitize_windows_filename_stem(str(a)) or ""
+            if a_safe and s.endswith("_" + a_safe):
+                scored.append((len(a_safe), a_safe))
+        if scored:
+            _, a_safe = max(scored, key=lambda t: t[0])
+            s = s[: -(len(a_safe) + 1)]
+    return s
 
 
 def insert_suffix_before_extension(path_str: str, suffix: str) -> str:

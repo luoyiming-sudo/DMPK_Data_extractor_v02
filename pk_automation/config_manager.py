@@ -9,9 +9,15 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from PyQt5.QtCore import QObject, pyqtSignal
+from PySide6.QtCore import QObject, Signal
 
-from pk_automation.release_metadata import CONTACT_EMAIL, FOOTER_PLAIN_TEXT, OUTPUT_FILE_FOOTER_LINE
+from pk_automation.release_metadata import (
+    AUTHOR_DISPLAY_NAME,
+    CONTACT_EMAIL,
+    FOOTER_PLAIN_TEXT,
+    OUTPUT_FILE_FOOTER_LINE,
+    WECHAT_ID,
+)
 from pk_automation.winnonlin_params import DEFAULT_IV_PARAM_STRINGS, DEFAULT_NON_IV_PARAM_STRINGS
 
 
@@ -19,9 +25,9 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "tool_name": "PK Data Extractor",
     "version": "1.0.0",
     "update_date": "2026-04-13",
-    "author": "",
+    "author": AUTHOR_DISPLAY_NAME,
     "email": CONTACT_EMAIL,
-    "wechat": "",
+    "wechat": WECHAT_ID,
     "footer_text": FOOTER_PLAIN_TEXT,
     "output_comment": OUTPUT_FILE_FOOTER_LINE,
     "animal_id_mapping": {},
@@ -87,7 +93,7 @@ def get_user_config_path(app_name: str = "PKAutomator") -> Path:
 
 
 class ConfigManager(QObject):
-    config_updated = pyqtSignal()
+    config_updated = Signal()
 
     def __init__(self, app_name: str = "PKAutomator", config_path: Optional[str] = None) -> None:
         super().__init__()

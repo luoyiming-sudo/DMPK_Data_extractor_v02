@@ -148,17 +148,40 @@ def test_output_suffix() -> None:
     print(f"    _report: {r!r}; _winnonlin: {w!r}; 含父路径: ...{Path(p).name!r}")
 
 
+def test_output_path_multiline_and_stem_normalize() -> None:
+    from pathlib import Path
+
+    from pk_automation.extraction.filenames import (
+        first_nonempty_line_from_path_field,
+        normalize_output_stem_for_repeat,
+    )
+
+    a = r"D:\LYM\test\PK_Data_Extracted_MMAE-1_report.xlsx"
+    b = r"D:\LYM\test\PK_Data_Extracted_HC10-062-3_report.xlsx"
+    multi = a + "\n" + b
+    if first_nonempty_line_from_path_field(multi) != a:
+        _fail(f"多行路径应取首行: {multi!r}")
+    if Path(multi).stem == Path(a).stem:
+        _fail("含换行的整串不应与首行路径解析为相同 stem（需用首行逻辑）")
+    raw_stem = Path(a).stem
+    if raw_stem != "PK_Data_Extracted_MMAE-1_report":
+        _fail(f"单路径 stem 预期含 _report: {raw_stem!r}")
+    u = ["MMAE-1", "HC10-062-3"]
+    norm = normalize_output_stem_for_repeat(raw_stem, u)
+    if norm != "PK_Data_Extracted":
+        _fail(f"规范化后应回到基础 stem（去掉 _report 与尾部分析物）: {norm!r}")
+    if normalize_output_stem_for_repeat("my_report", None) != "my_report":
+        _fail("单段 *report 不应误剥（避免 my_report→my）")
+    print("    多行→首行；上一-run 的 *_analyte_report 可恢复为 PK_Data_Extracted")
+
+
 def test_dependencies() -> None:
     import importlib
 
-    mods = ["PyQt5", "pandas", "openpyxl", "numpy"]
+    mods = ["PySide6", "pandas", "openpyxl", "numpy"]
     for m in mods:
         mod = importlib.import_module(m)
         ver = getattr(mod, "__version__", None)
-        if ver is None and m == "PyQt5":
-            from PyQt5.Qt import PYQT_VERSION_STR
-
-            ver = PYQT_VERSION_STR
         print(f"    {m}: {ver}")
 
 
@@ -181,7 +204,10 @@ def main() -> int:
     print("\n5. 报告输出路径后缀（insert_suffix_before_extension）")
     _run("路径后缀", test_output_suffix, failures)
 
-    print("\n6. 依赖库版本与导入")
+    print("\n6. 多分析物再次提取：输出框多行路径与 stem 规范化")
+    _run("多行输出路径与 stem", test_output_path_multiline_and_stem_normalize, failures)
+
+    print("\n7. 依赖库版本与导入")
     _run("依赖导入", test_dependencies, failures)
 
     print()

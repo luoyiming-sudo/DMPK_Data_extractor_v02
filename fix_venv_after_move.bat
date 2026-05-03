@@ -36,7 +36,7 @@ if errorlevel 1 (
 
 call "%~dp0venv\Scripts\activate.bat"
 python -m pip install --upgrade pip
-pip install pyinstaller pandas openpyxl numpy PyQt5 xlrd
+pip install pyinstaller pandas openpyxl numpy PySide6 xlrd
 
 echo.
 echo 完成。可继续运行 build_exe.bat 打包，或直接用 venv 里的 Python 运行本工具。
